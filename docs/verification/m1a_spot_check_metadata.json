@@ -1,0 +1,222 @@
+{
+  "title": "M1-A independent spot-check sample (openfootball EPL results)",
+  "status": "Dataset values only. No match listed here is independently verified until its ref_* columns and verification_status are filled from an external source.",
+  "protocol": {
+    "seed": 20261206,
+    "seed_declared": "2026-12-06, before sampling",
+    "method": "Deterministic seeded SHA-256 ranking: key = SHA-256('<seed>|<match_id>') read as a 256-bit big-endian integer; within each season the matches with the smallest keys are selected; ties broken by match_id. A reproducible pseudo-random selection, not a mathematically guaranteed random sample.",
+    "per_season": 5,
+    "seasons": [
+      "2010-11",
+      "2011-12",
+      "2012-13",
+      "2013-14",
+      "2014-15",
+      "2015-16",
+      "2016-17",
+      "2017-18",
+      "2018-19",
+      "2019-20",
+      "2020-21",
+      "2021-22",
+      "2022-23",
+      "2023-24",
+      "2024-25",
+      "2025-26"
+    ],
+    "validation_flagged_matches": "every match in a duplicated fixture is added to the seeded sample; missing fixtures have no row and are listed below for lookup instead",
+    "fields_to_verify": [
+      "match_date",
+      "home team",
+      "away team",
+      "full-time score"
+    ],
+    "out_of_scope": "half-time scores (408 are null in the source; not validation flags), kickoff times",
+    "reference_sources": {
+      "primary": "official Premier League website (premierleague.com)",
+      "secondary": "Wikipedia, only where the primary source cannot settle a match"
+    },
+    "rules": [
+      "dataset values are copied unchanged; source data is never modified",
+      "reference values are recorded only in ref_* columns",
+      "discrepancies are recorded, never silently corrected",
+      "teams are compared as clubs, not as spellings"
+    ]
+  },
+  "dataset": {
+    "raw_snapshot": {
+      "provider": "openfootball",
+      "manifest_sha256": "4af31271a6563a73b66c55c5d0e88615a4fc1e705bbf7b3f7930dc27dee55d6b",
+      "combined_sha256": "021f6a60addfd44666b2a2be970e22baa926ec052b5a8c83a60db4207c0ca732",
+      "combined_sha256_definition": "SHA-256 of the UTF-8 text formed by one line '<season>:<sha256 of raw file>\\n' per season, seasons in ascending order",
+      "total_bytes": 1824034,
+      "files": {
+        "2010-11": {
+          "sha256": "a94631cc82fd4034d4da5f5594d32cb191942f0b594e3a9cd9dcf29fe7dfa707",
+          "bytes": 114555,
+          "url": "https://raw.githubusercontent.com/openfootball/football.json/master/2010-11/en.1.json",
+          "fetched_at_utc": "2026-12-06T15:45:07+00:00"
+        },
+        "2011-12": {
+          "sha256": "94e29260ec3500ba69e1ffe829576b0c6297cb570ecc223ab13a2fdcae81fb98",
+          "bytes": 114481,
+          "url": "https://raw.githubusercontent.com/openfootball/football.json/master/2011-12/en.1.json",
+          "fetched_at_utc": "2026-12-06T15:45:07+00:00"
+        },
+        "2012-13": {
+          "sha256": "d41f9131f9dda654bff9067ffd370468b895b5ed4e9691a4b5cad2b2550fbc8b",
+          "bytes": 113425,
+          "url": "https://raw.githubusercontent.com/openfootball/football.json/master/2012-13/en.1.json",
+          "fetched_at_utc": "2026-12-06T15:45:08+00:00"
+        },
+        "2013-14": {
+          "sha256": "821ea8a8a078753993ed1cc9f86fb739ec18824ef07aee1df4e83f6915e29782",
+          "bytes": 113569,
+          "url": "https://raw.githubusercontent.com/openfootball/football.json/master/2013-14/en.1.json",
+          "fetched_at_utc": "2026-12-06T15:45:08+00:00"
+        },
+        "2014-15": {
+          "sha256": "2f24151bffd3d377810f3d2e85ead0f1b3dfef00153c6ea31f5e9ced63281a4d",
+          "bytes": 113725,
+          "url": "https://raw.githubusercontent.com/openfootball/football.json/master/2014-15/en.1.json",
+          "fetched_at_utc": "2026-12-06T15:45:09+00:00"
+        },
+        "2015-16": {
+          "sha256": "4d8ab70f5d2c29231320be7404310bc1b0fbc6e6be0284e5ee667f581406fead",
+          "bytes": 113631,
+          "url": "https://raw.githubusercontent.com/openfootball/football.json/master/2015-16/en.1.json",
+          "fetched_at_utc": "2026-12-06T15:45:09+00:00"
+        },
+        "2016-17": {
+          "sha256": "9c8cdb27355678ab81aacbbabc34a08d00b399aacc28ef4b733da4954a344f17",
+          "bytes": 113759,
+          "url": "https://raw.githubusercontent.com/openfootball/football.json/master/2016-17/en.1.json",
+          "fetched_at_utc": "2026-12-06T15:45:10+00:00"
+        },
+        "2017-18": {
+          "sha256": "b635f2442a94aa91d85f282fc5e8f7f5dc4f0d04e3e30c4472102f5708d7548c",
+          "bytes": 114087,
+          "url": "https://raw.githubusercontent.com/openfootball/football.json/master/2017-18/en.1.json",
+          "fetched_at_utc": "2026-12-06T15:45:10+00:00"
+        },
+        "2018-19": {
+          "sha256": "e2224d86f0605a5a1b5b019c845cdecb13aca1d88035686d4159b875250d4730",
+          "bytes": 114723,
+          "url": "https://raw.githubusercontent.com/openfootball/football.json/master/2018-19/en.1.json",
+          "fetched_at_utc": "2026-12-06T15:45:11+00:00"
+        },
+        "2019-20": {
+          "sha256": "9e1695f85ce5553f762e809dea357ec0a95838939be89569060a83c4e98a302d",
+          "bytes": 114817,
+          "url": "https://raw.githubusercontent.com/openfootball/football.json/master/2019-20/en.1.json",
+          "fetched_at_utc": "2026-12-06T15:45:11+00:00"
+        },
+        "2020-21": {
+          "sha256": "21ddf26b48469da530c51ccc4857bf1a534bda3aed08766b55185efb142e9a20",
+          "bytes": 115947,
+          "url": "https://raw.githubusercontent.com/openfootball/football.json/master/2020-21/en.1.json",
+          "fetched_at_utc": "2026-12-06T15:45:12+00:00"
+        },
+        "2021-22": {
+          "sha256": "fbdfd426fa18fa2f8630b77de87c082734da495ac4668d6d72f29f76b73b9564",
+          "bytes": 115863,
+          "url": "https://raw.githubusercontent.com/openfootball/football.json/master/2021-22/en.1.json",
+          "fetched_at_utc": "2026-12-06T15:45:12+00:00"
+        },
+        "2022-23": {
+          "sha256": "8d09f0f9846981626cdfec48903e1f21e7c79aabe6f92535c9e092e8e79b808b",
+          "bytes": 116149,
+          "url": "https://raw.githubusercontent.com/openfootball/football.json/master/2022-23/en.1.json",
+          "fetched_at_utc": "2026-12-06T15:45:13+00:00"
+        },
+        "2023-24": {
+          "sha256": "03e13eafbf78dfe00d7e89dd3bf6643986eb6e8fd86c7664aeb8c5bc0bed88d0",
+          "bytes": 116669,
+          "url": "https://raw.githubusercontent.com/openfootball/football.json/master/2023-24/en.1.json",
+          "fetched_at_utc": "2026-12-06T15:45:13+00:00"
+        },
+        "2024-25": {
+          "sha256": "c3d18f552d83382cd4b6b21127adbbfe38e7f8618ddc979fb5404f2df07d0a75",
+          "bytes": 110141,
+          "url": "https://raw.githubusercontent.com/openfootball/football.json/master/2024-25/en.1.json",
+          "fetched_at_utc": "2026-12-06T15:45:14+00:00"
+        },
+        "2025-26": {
+          "sha256": "d6070bdf731546ccf97767f062e8af4bd26dd309dee69f6092025bf9c78f43c1",
+          "bytes": 108493,
+          "url": "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/en.1.json",
+          "fetched_at_utc": "2026-12-06T15:45:14+00:00"
+        }
+      }
+    },
+    "processed_files_sha256": {
+      "match.parquet": "5ca0571ca85808c9faf0205b35fa5cd0475a8f692a83cb9c770b9572b2b7b5af",
+      "match_result.parquet": "700e8133c9e0f0b9f439863e55b383517747ba4978e3434f2f424e88b915b309",
+      "validation_report.json": "b53c7af4ab858a39d47b6c9dfff2439b55fff0360687cf793db5372523de40e4"
+    },
+    "processed_files_note": "processed Parquet hashes change on every re-ingest because rows carry ingested_at_utc; the raw snapshot is the reproducible reference",
+    "validation_totals": {
+      "seasons": 16,
+      "matches": 6080,
+      "finished": 6080,
+      "seasons_with_issues": [],
+      "missing_half_time": 408,
+      "missing_kickoff_time": 0,
+      "kickoff_utc_known": 0,
+      "result_known_at_known": 0,
+      "excluded_unresolved_rows": 0
+    }
+  },
+  "sample": {
+    "rows": 80,
+    "by_selection_reason": {
+      "seeded_rank": 80
+    },
+    "by_season": {
+      "2010-11": 5,
+      "2011-12": 5,
+      "2012-13": 5,
+      "2013-14": 5,
+      "2014-15": 5,
+      "2015-16": 5,
+      "2016-17": 5,
+      "2017-18": 5,
+      "2018-19": 5,
+      "2019-20": 5,
+      "2020-21": 5,
+      "2021-22": 5,
+      "2022-23": 5,
+      "2023-24": 5,
+      "2024-25": 5,
+      "2025-26": 5
+    },
+    "missing_fixtures_to_look_up": [],
+    "csv_file": "m1a_spot_check_sample.csv",
+    "csv_sha256": "1d4b4f5618330b60bbd4a40b015463fc70a4267876e72029b5f2519a5cb91f8f"
+  },
+  "environment": {
+    "generated_at_utc": "2026-12-06T17:56:16+00:00",
+    "git": {
+      "head_commit_at_start": "adf16ee9bff62470654b5aed36edf1fc49a07594",
+      "working_tree_clean_at_start": true,
+      "changes_at_start": [],
+      "outputs_excluded_from_check": [
+        "docs/verification/m1a_spot_check_metadata.json",
+        "docs/verification/m1a_spot_check_sample.csv"
+      ],
+      "script_path": "scripts/m1a_sample.py",
+      "script_blob_running": "610906e70f675ae88300b228b128e86aa2352905",
+      "script_blob_in_head": "610906e70f675ae88300b228b128e86aa2352905",
+      "script_matches_commit": true,
+      "changes_after_csv_written": [
+        "?? docs/verification/m1a_spot_check_sample.csv"
+      ],
+      "note": "*_at_start fields were recorded before any output was written, with this sampler's own output files excluded. changes_after_csv_written was recorded after the CSV was written and before this metadata file was written; it is expected to list only this sampler's outputs."
+    },
+    "script": "scripts/m1a_sample.py",
+    "script_sha256": "6d8d98b2ee980079377895d3f61a8bd18088263f46d702a649a5310cbe9c8043",
+    "python": "3.11.9",
+    "pandas": "3.1.2",
+    "platform": "Windows-10-10.0.26300-SP0"
+  }
+}
