@@ -330,6 +330,12 @@ def check_sample(
 # ---------------------------------------------------------------- output
 
 
+def write_json(data: dict, path: Path) -> None:
+    """UTF-8 with LF line endings on every platform (Path.write_text gives CRLF on Windows)."""
+    with path.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps(data, indent=2) + "\n")
+
+
 def write_csv(sample: pd.DataFrame, path: Path) -> None:
     with path.open("w", encoding="utf-8", newline="") as fh:
         writer = csv.writer(fh, lineterminator="\n")
@@ -525,7 +531,7 @@ def run(
         "this sampler's outputs."
     )
     meta = build_metadata(sample, snapshot, report, processed, missing_fixtures, csv_path, git)
-    meta_path.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+    write_json(meta, meta_path)
     return csv_path, meta_path
 
 

@@ -109,6 +109,33 @@ def test_sample_meets_every_requirement(tmp_path, configs, fake_fetcher):
         assert key in git
 
 
+def test_outputs_are_utf8_with_lf_line_endings(tmp_path, configs, fake_fetcher):
+    data = build_data(tmp_path, configs, fake_fetcher)
+    csv_path, meta_path = run_synthetic(data, tmp_path / "out")
+
+    meta_bytes = meta_path.read_bytes()
+    assert b"\r" not in meta_bytes
+    assert meta_bytes.endswith(b"}\n")
+    meta = json.loads(meta_bytes.decode("utf-8"))  # valid UTF-8 and valid JSON
+    assert meta["protocol"]["seed"] == m1a.SEED
+    assert meta["sample"]["rows"] == 80
+    assert "script_matches_commit" in meta["environment"]["git"]
+
+    csv_bytes = csv_path.read_bytes()
+    assert b"\r" not in csv_bytes
+    assert csv_bytes.count(b"\n") == 81  # header + 80 rows
+    assert meta["sample"]["csv_sha256"] == m1a.sha256_file(csv_path)
+
+
+def test_write_json_uses_lf_for_any_content(tmp_path):
+    path = tmp_path / "x.json"
+    data = {"text": "line one\nline two", "name": "Bournemouth é"}
+    m1a.write_json(data, path)
+    raw = path.read_bytes()
+    assert b"\r" not in raw and raw.endswith(b"\n")
+    assert json.loads(raw.decode("utf-8")) == data
+
+
 def test_selection_ignores_row_order_and_reruns_identically(tmp_path, configs, fake_fetcher):
     data = build_data(tmp_path, configs, fake_fetcher)
     df = m1a.load_dataset(data / "processed")
