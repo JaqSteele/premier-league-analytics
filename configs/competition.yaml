@@ -6,3 +6,42 @@ expected:
   overrides:
     "1993-94": {teams: 22, matches: 462}
     "1994-95": {teams: 22, matches: 462}
+
+# Structural date checks (decision D-022), also used only as CHECKS by `pla validate`.
+# Errors stop publication; warnings are listed for a person to review. See
+# src/pla/validation/dates.py for the exact rules.
+date_checks:
+  # Every match must fall in this window: start (month-day) in the season's first year,
+  # end (month-day) in its second year.
+  season_window: {start: "08-01", end: "07-31"}
+  # Per-season replacement of the window's start and/or end, e.g.
+  #   "2030-31": {end: "08-15"}
+  # Empty: every season uses the default above.
+  season_window_overrides: {}
+  # A longer gap between consecutive match dates is a warning unless listed below.
+  max_gap_days: 60
+  # Secondary diagnostic (warning): a match dated before the usual date of the round this
+  # many rounds earlier. A round's usual date is the median of its own first date and its
+  # neighbours' first dates. It never flags postponed (late) fixtures and is not a
+  # complete anomaly check.
+  far_early_rounds: 10
+  # Fixtures further than this from their round's median date are listed as rearranged (a note).
+  rearranged_days: 14
+  # Documented long gaps. `from` and `to` are dates observed in the dataset (the last match
+  # date before the gap and the first after it) and must match the data exactly; an
+  # exception that matches no gap is itself reported. `observed` and `historical` record
+  # the evidence separately.
+  long_gap_exceptions:
+    "2019-20":
+      - from: 2020-03-09
+        to: 2020-06-17
+        reason: COVID-19 suspension of the 2019/20 season.
+        observed: >-
+          Leicester City v Aston Villa on 2020-03-09 was the last match before the gap;
+          Aston Villa v Sheffield United and Manchester City v Arsenal on 2020-06-17 were the
+          first after it. All three dates were confirmed on the official Premier League match
+          pages on 2026-12-06.
+        historical: >-
+          The Premier League decided on 13 March 2020 to suspend the season
+          (https://www.premierleague.com/en/news/1645173) and resumed it on 17 June 2020
+          (https://www.premierleague.com/en/news/1682374).

@@ -6,7 +6,7 @@ Every provider adapter outputs the same tables; nothing downstream reads a provi
 | --- | --- | --- |
 | `team` | Club | `team_id`, `canonical_name` |
 | `team_alias` | Provider name for a club | `provider`, `provider_team_name`, `team_id` (source file: `configs/team_aliases.csv`) |
-| `match` | Fixture | `match_id`, `competition`, `season`, `match_date`, `home_team_id`, `away_team_id`, `status`, `round`, `kickoff_local_time`, `kickoff_timezone`, `kickoff_utc`, raw team names, provenance |
+| `match` | Fixture | `match_id`, `competition`, `season`, `match_date`, `home_team_id`, `away_team_id`, `status`, `round`, `kickoff_local_time`, `kickoff_timezone`, `kickoff_utc`, raw team names, `match_date_source`, `date_override_applied`, provenance |
 | `match_result` | Finished match | `match_id`, `home_goals`, `away_goals`, `ht_home_goals`, `ht_away_goals`, `result_known_at_utc`, provenance |
 
 **Provenance on every row:** `source`, `source_record_id`, `licence_tier`, `raw_file_hash`, `ingested_at_utc`.
@@ -25,6 +25,10 @@ Three facts are kept separate and never invented:
 
 Point-in-time rule until real availability times exist: a feature for a match on date D may only use results from matches on dates strictly before D.
 
+## Source corrections (decision D-021)
+
+A wrong source value is corrected only through a committed override file, never by editing the raw file. For dates the file is `configs/date_overrides.csv`. Corrections are applied after parsing, so `match_id` (derived from the source date) does not change. `match_date` is the date used downstream; `match_date_source` keeps the date exactly as the source gives it; `date_override_applied` is true only on corrected rows. Each override is tied to its source record and the raw file's SHA-256, and ingestion stops if it no longer matches.
+
 ## Validation (decision D-016)
 
-Impossible data stops ingestion (negative goals, a team playing itself, an unparseable date, half-time goals above full-time goals). Everything else is measured and reported in `data/processed/validation_report.md`: matches and teams per season against `configs/competition.yaml`, missing fixtures, duplicate fixtures, matches without results, unresolved team names, missing half-time scores and kickoff times. Rows with unresolved team names are excluded from `data/processed/`. The unresolved names themselves are listed per season in both reports; the number of excluded rows is recorded as `excluded_unresolved_rows` in `data/processed/validation_report.json` (it is not printed in the Markdown report).
+Impossible data stops ingestion (negative goals, a team playing itself, an unparseable date, half-time goals above full-time goals). Impossible calendars stop publication (decision D-022): a match outside the season window (1 August to 31 July unless `configs/competition.yaml` overrides it for that season), before the season's opening fixtures (the earliest match among the three lowest-numbered rounds), or after a team's own final-round match, or a team with two matches on one date. Unusual calendars are reported as warnings: long gaps not documented in `configs/competition.yaml`, consecutive-day matches, round labels without a number (those rows are left out of the round-based checks), and, as a secondary diagnostic, fixtures dated well before their round's usual place in the calendar. Everything else is measured and reported in `data/processed/validation_report.md`: matches and teams per season against `configs/competition.yaml`, missing fixtures, duplicate fixtures, matches without results, unresolved team names, missing half-time scores and kickoff times. Rows with unresolved team names are excluded from `data/processed/`. The unresolved names themselves are listed per season in both reports; the number of excluded rows is recorded as `excluded_unresolved_rows` in `data/processed/validation_report.json` (it is not printed in the Markdown report).

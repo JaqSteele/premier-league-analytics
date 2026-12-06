@@ -61,6 +61,11 @@ MATCH = TableSpec(
         "kickoff_utc",  # only if a time zone is known; never guessed
         "home_team_name_raw",
         "away_team_name_raw",
+        # Source corrections (decision D-021). `match_date` is the date used downstream;
+        # `match_date_source` is the date exactly as the source gives it, and
+        # `date_override_applied` is True only where a documented override changed it.
+        "match_date_source",
+        "date_override_applied",
     ),
 )
 

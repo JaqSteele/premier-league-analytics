@@ -2,7 +2,7 @@
 
 A research project that estimates probabilities for English Premier League outcomes and events, and evaluates how well calibrated those probabilities are. Whether they reveal persistent differences from betting-market prices is a hypothesis to be tested later, not an assumption or an objective.
 
-> **Status: milestone M1 (data foundation).** Cross-platform CI (Windows and Linux) verified on 2026-12-06. No model, feature, prediction or betting analysis exists yet.
+> **Status: M1 (data foundation) complete; M2 (evaluation harness) in preparation.** All 80 M1-A spot checks confirmed (2026-12-06). A date defect affecting 66 matches in 2019/20 was found after M1-A and is corrected through documented overrides (see `docs/verification/2026-12-06_2019-20_date_defect.md`). No model, prediction or betting analysis exists yet.
 
 ## Implemented
 
@@ -12,9 +12,12 @@ A research project that estimates probabilities for English Premier League outco
 | openfootball adapter | Downloads EPL results from [openfootball/football.json](https://github.com/openfootball/football.json) (public domain), 2010/11 onward, and maps them into the schema | `src/pla/ingest/openfootball.py` |
 | Raw cache | Saves untouched source files with a SHA-256 manifest; re-uses them instead of downloading again | `src/pla/store/raw.py` |
 | Validation report | Measures matches and teams per season against expected counts, missing and duplicate fixtures, unresolved team names, missing half-time scores and kickoff times | `src/pla/validation/report.py` |
+| Structural date checks | Checks each season's calendar: season window (overridable per season), matches before the season's opening fixtures or after a team's final-round match, same-day clashes, consecutive-day matches, long gaps, round labels without a number, and a secondary diagnostic for fixtures brought far forward. Date errors stop `pla validate` from writing processed tables; warnings are listed for review | `src/pla/validation/dates.py`, `configs/competition.yaml` |
+| Date corrections | Applies documented date overrides after parsing, keeping `match_id` and the source date (`match_date_source`), and refusing any override that no longer matches its source record and raw-file hash | `src/pla/corrections.py`, `configs/date_overrides.csv` |
+| M1-A spot check | 80 matches sampled reproducibly and checked against official Premier League match pages; all 80 confirmed | `scripts/m1a_sample.py`, `scripts/validate_m1a_results.py`, `docs/verification/` |
 | Licence gate | A source disabled in `configs/sources.yaml` cannot be ingested | `src/pla/pipeline.py` |
 | Command line | `pla ingest openfootball`, `pla validate openfootball` | `src/pla/cli.py` |
-| Tests | No provider data downloaded and no network requests made during tests. Match data in tests is synthetic; one test also reads the project's own team-alias mapping (`configs/team_aliases.csv`) | `tests/` |
+| Tests | No provider data downloaded and no network requests made during tests. Match data in tests is synthetic; some tests also read the project's own configuration (`configs/team_aliases.csv`, `configs/date_overrides.csv`, `configs/competition.yaml`) and the 2019/20 date re-verification record in `docs/verification/` | `tests/` |
 
 ## Planned
 
@@ -31,7 +34,7 @@ A research project that estimates probabilities for English Premier League outco
 
 ## Setup (Windows 11, PowerShell)
 
-> On Windows 11 (2026-12-06), `uv run pytest` passed all 30 tests and `ruff check` / `ruff format --check` passed. The Windows ingestion and validation commands have not yet been run.
+> On Windows 11 (2026-12-06), all 123 tests passed in the project's uv environment (`.venv`), and `ruff check` / `ruff format --check` passed. `pla ingest openfootball` (from the cached raw files) and `pla validate openfootball` also ran on Windows: 66 date overrides applied, no date errors or warnings.
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) (one-time):
    `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`
@@ -57,6 +60,7 @@ Known data limitations (current source):
 - Kickoff times are given without a time zone, so `kickoff_utc` is left empty rather than guessed.
 - The source does not record when results became available, so `result_known_at_utc` is empty. Until it is, features may only use matches on strictly earlier dates.
 - Half-time scores are missing for goalless matches (the source omits them).
+- The source dates 66 matches of 2019/20 a year early (Matchdays 32 to 38, July 2020 recorded as July 2019). They are corrected through `configs/date_overrides.csv`, with the official Premier League page for each; the source date is kept in `match_date_source`.
 
 ## What this project does not do
 

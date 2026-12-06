@@ -11,6 +11,8 @@ from itertools import permutations
 
 import pandas as pd
 
+from pla.validation.dates import DateFinding, check_season
+
 
 @dataclass
 class SeasonReport:
@@ -28,6 +30,19 @@ class SeasonReport:
     unresolved_team_names: list[str] = field(default_factory=list)
     missing_half_time: int = 0
     missing_kickoff_time: int = 0
+    date_overrides_applied: int = 0
+    date_findings: list[DateFinding] = field(default_factory=list)
+
+    def _dates(self, level: str) -> list[DateFinding]:
+        return [f for f in self.date_findings if f.level == level]
+
+    @property
+    def date_errors(self) -> list[DateFinding]:
+        return self._dates("error")
+
+    @property
+    def date_warnings(self) -> list[DateFinding]:
+        return self._dates("warning")
 
     @property
     def issues(self) -> list[str]:
@@ -44,6 +59,8 @@ class SeasonReport:
             out.append(f"{len(self.duplicate_fixtures)} duplicate fixtures")
         if self.unresolved_team_names:
             out.append(f"unresolved team names: {self.unresolved_team_names}")
+        out += [f"date error ({f.check}): {f.message}" for f in self.date_errors]
+        out += [f"date warning ({f.check}): {f.message}" for f in self.date_warnings]
         return out
 
 
@@ -74,6 +91,11 @@ def validate(matches: pd.DataFrame, results: pd.DataFrame, config: dict) -> Vali
     m["away_key"] = m["away_team_id"].fillna("UNRESOLVED:" + m["away_team_name_raw"])
 
     seasons = []
+    overridden = (
+        m["date_override_applied"].fillna(False).astype(bool)
+        if "date_override_applied" in m.columns
+        else pd.Series(False, index=m.index)
+    )
     for season, g in m.groupby("season", sort=True):
         teams_exp, matches_exp = expected_for(season, config)
         teams = sorted(set(g["home_key"]) | set(g["away_key"]))
@@ -102,6 +124,8 @@ def validate(matches: pd.DataFrame, results: pd.DataFrame, config: dict) -> Vali
                 unresolved_team_names=unresolved,
                 missing_half_time=int((finished & g["ht_home_goals"].isna()).sum()),
                 missing_kickoff_time=int(g["kickoff_local_time"].isna().sum()),
+                date_overrides_applied=int(overridden.loc[g.index].sum()),
+                date_findings=check_season(g, season, config),
             )
         )
 
@@ -112,6 +136,12 @@ def validate(matches: pd.DataFrame, results: pd.DataFrame, config: dict) -> Vali
         "seasons_with_issues": [s.season for s in seasons if s.issues],
         "missing_half_time": sum(s.missing_half_time for s in seasons),
         "missing_kickoff_time": sum(s.missing_kickoff_time for s in seasons),
+        "date_errors": sum(len(s.date_errors) for s in seasons),
+        "date_warnings": sum(len(s.date_warnings) for s in seasons),
+        "date_overrides_applied": sum(s.date_overrides_applied for s in seasons),
+        "rearranged_fixtures": sum(
+            len(f.match_ids) for s in seasons for f in s.date_findings if f.check == "rearranged"
+        ),
         "kickoff_utc_known": int(m["kickoff_utc"].notna().sum()),
         "result_known_at_known": int(results["result_known_at_utc"].notna().sum())
         if len(results)
@@ -127,6 +157,16 @@ def validate(matches: pd.DataFrame, results: pd.DataFrame, config: dict) -> Vali
             f"{totals['result_known_at_known']} results have it. Until it exists, features must use "
             "only matches on strictly earlier dates (decision D-015)."
         ),
+        (
+            f"{totals['date_overrides_applied']} match dates were corrected through documented "
+            "overrides (configs/date_overrides.csv, decision D-021); the source's own date is "
+            "kept in match_date_source."
+        ),
+        (
+            "Date errors stop publication; date warnings need a person to review them. "
+            f"{totals['rearranged_fixtures']} fixtures were played well away from their round's "
+            "usual date, which is normal rescheduling and is listed in the JSON report only."
+        ),
     ]
     return ValidationReport(seasons=seasons, totals=totals, notes=notes)
 
@@ -140,16 +180,18 @@ def to_markdown(report: ValidationReport) -> str:
         "",
         (
             "| Season | Matches (found / expected) | Teams (found / expected) | Without result | "
-            "Missing fixtures | Duplicates | Unresolved names | Missing HT | Missing kickoff time |"
+            "Missing fixtures | Duplicates | Unresolved names | Missing HT | Missing kickoff time | "
+            "Date errors | Date warnings | Date overrides |"
         ),
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for s in report.seasons:
         lines.append(
             f"| {s.season} | {s.matches_found} / {s.matches_expected} | {s.teams_found} / "
             f"{s.teams_expected} | {s.scheduled} | {len(s.missing_fixtures)} | "
             f"{len(s.duplicate_fixtures)} | {len(s.unresolved_team_names)} | "
-            f"{s.missing_half_time} | {s.missing_kickoff_time} |"
+            f"{s.missing_half_time} | {s.missing_kickoff_time} | {len(s.date_errors)} | "
+            f"{len(s.date_warnings)} | {s.date_overrides_applied} |"
         )
     lines += ["", "## Issues", ""]
     issues = [(s.season, i) for s in report.seasons for i in s.issues]

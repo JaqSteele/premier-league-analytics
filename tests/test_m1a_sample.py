@@ -170,7 +170,10 @@ def test_duplicate_fixture_matches_are_added(tmp_path, configs, fake_fetcher):
     docs = {s: round_robin(s) for s in m1a.SEASONS}
     matches = docs["2012-13"]["matches"]
     missing = matches.pop(5)
-    matches.append(dict(matches[0], date="2013-05-30"))
+    # Dated inside the synthetic season (before its final round, on no other match day for
+    # these teams), so the structural date checks (D-022) still pass and only the duplicate
+    # is flagged.
+    matches.append(dict(matches[0], date="2012-09-01"))
     data = build_data(tmp_path, configs, fake_fetcher, docs)
     csv_path, meta_path = run_synthetic(data, tmp_path / "out")
 

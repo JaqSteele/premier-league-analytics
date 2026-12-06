@@ -7,7 +7,7 @@ import sys
 
 from pla import paths
 from pla.ingest.openfootball import season_range
-from pla.pipeline import ingest, validate_and_publish
+from pla.pipeline import DateIntegrityError, ingest, validate_and_publish
 
 DEFAULT_SEASONS = "2010-11:2025-26"  # completed seasons available from football.json
 
@@ -31,10 +31,16 @@ def main(argv: list[str] | None = None) -> int:
             f"Ingested {len(s.seasons)} seasons ({len(s.downloaded)} downloaded, {len(s.cached)} cached): "
             f"{s.matches} matches, {s.results} results -> {paths.INTERIM}"
         )
+        print(f"Date overrides applied: {s.date_overrides_applied} (configs/date_overrides.csv)")
     elif args.command == "validate":
-        r = validate_and_publish(args.provider)
+        try:
+            r = validate_and_publish(args.provider)
+        except DateIntegrityError as exc:
+            print(f"Validation failed: {exc}", file=sys.stderr)
+            return 1
         t = r.totals
         print(f"Validated {t['seasons']} seasons, {t['matches']} matches.")
+        print(f"Date errors: {t['date_errors']}; date warnings: {t['date_warnings']}")
         print(f"Seasons with issues: {t['seasons_with_issues'] or 'none'}")
         print(f"Report: {paths.PROCESSED / 'validation_report.md'}")
     return 0

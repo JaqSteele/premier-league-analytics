@@ -12,20 +12,44 @@ import pytest
 TEAMS = ["Alpha FC", "Beta United", "Gamma Town", "Delta City"]
 
 
-def round_robin(season: str = "2020-21", teams=TEAMS, start=date(2020, 8, 15)) -> dict:
-    """A complete double round robin in football.json format (each pair meets home and away)."""
+def schedule(teams) -> list[list[tuple[str, str]]]:
+    """Rounds of a double round robin (circle method): every team plays once per round,
+    and each pair meets once at home and once away."""
+    t = list(teams)
+    n = len(t)
+    first_half = []
+    for _ in range(n - 1):
+        first_half.append([(t[i], t[n - 1 - i]) for i in range(n // 2)])
+        t = [t[0], t[-1], *t[1:-1]]
+    second_half = [[(away, home) for home, away in rnd] for rnd in first_half]
+    rounds = first_half + second_half
+    pairs = [p for rnd in rounds for p in rnd]
+    assert sorted(pairs) == sorted(permutations(teams, 2))
+    return rounds
+
+
+def round_robin(season: str = "2020-21", teams=TEAMS, start: date | None = None) -> dict:
+    """A complete double round robin in football.json format (each pair meets home and away).
+
+    One round a week from 15 August of the season's first year, so every synthetic season
+    passes the structural date checks unless a test changes it on purpose.
+    """
+    start = start or date(int(season[:4]), 8, 15)
     matches = []
-    for i, (home, away) in enumerate(permutations(teams, 2)):
-        matches.append(
-            {
-                "round": f"Matchday {i // 2 + 1}",
-                "date": (start + timedelta(days=7 * (i // 2))).isoformat(),
-                "time": "15:00",
-                "team1": home,
-                "team2": away,
-                "score": {"ft": [i % 3, (i + 1) % 2], "ht": [0, 0]},
-            }
-        )
+    i = 0
+    for r, rnd in enumerate(schedule(teams)):
+        for home, away in rnd:
+            matches.append(
+                {
+                    "round": f"Matchday {r + 1}",
+                    "date": (start + timedelta(days=7 * r)).isoformat(),
+                    "time": "15:00",
+                    "team1": home,
+                    "team2": away,
+                    "score": {"ft": [i % 3, (i + 1) % 2], "ht": [0, 0]},
+                }
+            )
+            i += 1
     return {"name": f"Synthetic League {season}", "matches": matches}
 
 
