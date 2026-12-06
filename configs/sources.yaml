@@ -1,0 +1,33 @@
+# Licence tiers: public_domain | licensed_research_and_commercial | private_research_only | research_only_noncommercial | not_cleared
+# A source runs only if enabled: true. Tiers travel with every row ingested.
+sources:
+  openfootball:
+    enabled: true
+    tier: public_domain
+    # football.json is the JSON export of openfootball; same public-domain dedication.
+    url: https://github.com/openfootball/football.json
+    file_url_template: https://raw.githubusercontent.com/openfootball/football.json/master/{season}/en.1.json
+    first_season: 2010-11
+    terms: https://github.com/openfootball/football.json#license
+    terms_checked: 2026-12-06
+  the_odds_api:
+    enabled: false          # M4, needs paid plan and Jaq's approval
+    tier: licensed_research_and_commercial
+    terms: https://the-odds-api.com/terms-and-conditions.html
+    terms_checked: 2026-12-06
+  football_data_co_uk:
+    enabled: false          # disabled by decision D-004 (see open question Q1)
+    tier: private_research_only
+    max_automated_downloads_per_week: 2
+    terms: https://football-data.co.uk/contact.php
+    terms_checked: 2026-12-06
+  thestatsapi:
+    enabled: false          # blocked on open question Q2
+    tier: not_cleared
+    terms: https://www.thestatsapi.com/terms
+    terms_checked: 2026-12-06
+  statsbomb_open_data:
+    enabled: false
+    tier: research_only_noncommercial
+    terms: https://github.com/statsbomb/open-data/blob/master/LICENSE.pdf
+    terms_checked: 2026-12-06

@@ -1,0 +1,33 @@
+# Data: never commit raw, interim or processed data
+data/*
+!data/README.md
+
+# Secrets
+.env
+*.key
+secrets/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Experiment artefacts (only small summaries go in results/)
+experiments/**/artifacts/
+*.parquet
+*.duckdb
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

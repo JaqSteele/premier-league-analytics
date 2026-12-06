@@ -1,0 +1,8 @@
+# Expected structure of the English Premier League, used only as a CHECK by `pla validate`.
+# Validation reports differences from these numbers; it never assumes them (decision D-016).
+competition: EPL
+expected:
+  default: {teams: 20, matches: 380}
+  overrides:
+    "1993-94": {teams: 22, matches: 462}
+    "1994-95": {teams: 22, matches: 462}
