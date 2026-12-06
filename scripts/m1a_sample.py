@@ -348,18 +348,76 @@ def check_written_csv(path: Path, sample: pd.DataFrame) -> None:
         raise SamplingError(f"{path}: written values differ from the sample")
 
 
-def git_state(repo: Path) -> dict:
-    def run(*args: str) -> str | None:
-        try:
-            out = subprocess.run(
-                ["git", *args], cwd=repo, capture_output=True, text=True, check=True
-            )
-        except (OSError, subprocess.CalledProcessError):
-            return None
-        return out.stdout.strip()
+def _git(repo: Path, *args: str) -> str | None:
+    """Run a read-only git command in repo; None if git or the repository is unavailable."""
+    try:
+        out = subprocess.run(
+            ["git", "--no-optional-locks", *args],
+            cwd=repo,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return out.stdout
 
-    status = run("status", "--porcelain")
-    return {"commit": run("rev-parse", "HEAD"), "uncommitted_changes": bool(status)}
+
+def repo_relative(path: Path, repo: Path) -> str | None:
+    try:
+        return path.resolve().relative_to(repo.resolve()).as_posix()
+    except ValueError:
+        return None
+
+
+def working_tree_changes(repo: Path, exclude: set[str]) -> list[str] | None:
+    """Changed, staged and untracked files as 'XY path' lines, minus the excluded paths."""
+    out = _git(repo, "status", "--porcelain", "-z", "--untracked-files=all")
+    if out is None:
+        return None
+    entries, changes, i = out.split("\0"), [], 0
+    while i < len(entries):
+        entry = entries[i]
+        i += 1
+        if not entry:
+            continue
+        code, path = entry[:2], entry[3:]
+        if code[0] in "RC":  # a rename or copy is followed by its original path
+            i += 1
+        if path not in exclude:
+            changes.append(f"{code} {path}")
+    return sorted(changes)
+
+
+def git_state_at_start(repo: Path, script: Path, outputs: list[Path]) -> dict:
+    """Git state before anything is written.
+
+    The sampler's own output files are excluded, so replacing an earlier sample with
+    --force does not count as a pre-existing change. script_matches_commit compares the
+    Git blob id of the running script (`git hash-object`, which applies the same
+    line-ending rules as `git add`) with the blob recorded for that path in HEAD.
+    """
+    exclude = {p for p in (repo_relative(o, repo) for o in outputs) if p}
+    head = _git(repo, "rev-parse", "HEAD")
+    head = head.strip() if head else None
+    changes = working_tree_changes(repo, exclude)
+    rel = repo_relative(script, repo)
+    running = _git(repo, "hash-object", "--", rel) if rel else None
+    committed = _git(repo, "rev-parse", f"HEAD:{rel}") if rel and head else None
+    running = running.strip() if running else None
+    committed = committed.strip() if committed else None
+    return {
+        "head_commit_at_start": head,
+        "working_tree_clean_at_start": None if changes is None else not changes,
+        "changes_at_start": changes,
+        "outputs_excluded_from_check": sorted(exclude),
+        "script_path": rel,
+        "script_blob_running": running,
+        "script_blob_in_head": committed,
+        "script_matches_commit": (
+            None if head is None or running is None else running == committed
+        ),
+    }
 
 
 def build_metadata(
@@ -369,6 +427,7 @@ def build_metadata(
     processed: Path,
     missing_fixtures: list[str],
     csv_path: Path,
+    git: dict,
 ) -> dict:
     reasons = sample["selection_reason"].value_counts().sort_index().to_dict()
     return {
@@ -424,7 +483,7 @@ def build_metadata(
         },
         "environment": {
             "generated_at_utc": datetime.now(UTC).isoformat(timespec="seconds"),
-            "git": git_state(paths.REPO_ROOT),
+            "git": git,
             "script": "scripts/m1a_sample.py",
             "script_sha256": sha256_file(Path(__file__)),
             "python": platform.python_version(),
@@ -444,6 +503,8 @@ def run(
     csv_path, meta_path = output_dir / CSV_NAME, output_dir / META_NAME
     if not force and (csv_path.exists() or meta_path.exists()):
         raise SamplingError(f"{output_dir} already holds a sample; use --force to replace it")
+    # Recorded before any output is created or written.
+    git = git_state_at_start(paths.REPO_ROOT, Path(__file__), [csv_path, meta_path])
     processed = data_dir / "processed"
     snapshot = raw_snapshot(data_dir / "raw" / PROVIDER, SEASONS)
     report = json.loads((processed / "validation_report.json").read_text(encoding="utf-8"))
@@ -456,7 +517,14 @@ def run(
     output_dir.mkdir(parents=True, exist_ok=True)
     write_csv(sample, csv_path)
     check_written_csv(csv_path, sample)
-    meta = build_metadata(sample, snapshot, report, processed, missing_fixtures, csv_path)
+    git["changes_after_csv_written"] = working_tree_changes(paths.REPO_ROOT, set())
+    git["note"] = (
+        "*_at_start fields were recorded before any output was written, with this sampler's "
+        "own output files excluded. changes_after_csv_written was recorded after the CSV was "
+        "written and before this metadata file was written; it is expected to list only "
+        "this sampler's outputs."
+    )
+    meta = build_metadata(sample, snapshot, report, processed, missing_fixtures, csv_path, git)
     meta_path.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     return csv_path, meta_path
 

@@ -3,6 +3,8 @@
 import importlib.util
 import inspect
 import json
+import shutil
+import subprocess
 import sys
 
 import pandas as pd
@@ -96,6 +98,15 @@ def test_sample_meets_every_requirement(tmp_path, configs, fake_fetcher):
         == m1a.raw_snapshot(data / "raw" / "openfootball", m1a.SEASONS)["combined_sha256"]
     )
     assert meta["sample"]["csv_sha256"] == m1a.sha256_file(csv_path)
+    git = meta["environment"]["git"]
+    for key in (
+        "head_commit_at_start",
+        "working_tree_clean_at_start",
+        "changes_at_start",
+        "script_matches_commit",
+        "changes_after_csv_written",
+    ):
+        assert key in git
 
 
 def test_selection_ignores_row_order_and_reruns_identically(tmp_path, configs, fake_fetcher):
@@ -203,3 +214,87 @@ def test_synthetic_data_is_rejected_at_production_defaults(tmp_path, configs, fa
     with pytest.raises(m1a.SamplingError, match="expected 380"):
         m1a.run(data, tmp_path / "out", force=False)
     assert not (tmp_path / "out").exists()
+
+
+# ---------------------------------------------------------------- git state at run start
+
+needs_git = pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")
+
+
+def make_repo(tmp_path):
+    """A throwaway Git repository holding a committed copy of the sampler script."""
+    repo = tmp_path / "repo"
+    (repo / "scripts").mkdir(parents=True)
+    script = repo / "scripts" / "m1a_sample.py"
+    script.write_bytes((paths.REPO_ROOT / "scripts" / "m1a_sample.py").read_bytes())
+
+    def git(*args):
+        subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
+
+    git("init", "-q")
+    git("add", "scripts/m1a_sample.py")
+    git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-q", "-m", "x")
+    outputs = [
+        repo / "docs" / "verification" / m1a.CSV_NAME,
+        repo / "docs" / "verification" / m1a.META_NAME,
+    ]
+    return repo, script, outputs
+
+
+@needs_git
+def test_git_state_clean_starting_tree(tmp_path):
+    repo, script, outputs = make_repo(tmp_path)
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True, check=True
+    ).stdout.strip()
+    state = m1a.git_state_at_start(repo, script, outputs)
+    assert state["head_commit_at_start"] == head
+    assert state["working_tree_clean_at_start"] is True
+    assert state["changes_at_start"] == []
+    assert state["script_path"] == "scripts/m1a_sample.py"
+    assert state["script_matches_commit"] is True
+
+
+@needs_git
+def test_git_state_dirty_starting_tree(tmp_path):
+    repo, script, outputs = make_repo(tmp_path)
+    (repo / "notes.txt").write_text("uncommitted\n", encoding="utf-8")
+    state = m1a.git_state_at_start(repo, script, outputs)
+    assert state["working_tree_clean_at_start"] is False
+    assert state["changes_at_start"] == ["?? notes.txt"]
+    assert state["script_matches_commit"] is True
+
+
+@needs_git
+def test_git_state_ignores_the_samplers_own_outputs(tmp_path):
+    repo, script, outputs = make_repo(tmp_path)
+    for path in outputs:  # an earlier sample being replaced with --force
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("old\n", encoding="utf-8")
+    state = m1a.git_state_at_start(repo, script, outputs)
+    assert state["working_tree_clean_at_start"] is True
+    expected = sorted(f"docs/verification/{name}" for name in (m1a.CSV_NAME, m1a.META_NAME))
+    assert state["outputs_excluded_from_check"] == expected
+    assert m1a.working_tree_changes(repo, set()) == [f"?? {path}" for path in expected]
+
+
+@needs_git
+def test_git_state_script_differs_from_commit(tmp_path):
+    repo, script, outputs = make_repo(tmp_path)
+    with script.open("a", encoding="utf-8") as fh:
+        fh.write("# local edit\n")
+    state = m1a.git_state_at_start(repo, script, outputs)
+    assert state["script_matches_commit"] is False
+    assert state["script_blob_running"] != state["script_blob_in_head"]
+    assert state["working_tree_clean_at_start"] is False
+    assert state["changes_at_start"] == [" M scripts/m1a_sample.py"]
+
+
+@needs_git
+def test_new_csv_in_untracked_folder_is_listed_by_file(tmp_path):
+    # Mirrors the production run: only the CSV exists, in a folder Git has never seen.
+    repo, _, outputs = make_repo(tmp_path)
+    csv_path = outputs[0]
+    csv_path.parent.mkdir(parents=True)
+    csv_path.write_text("sample\n", encoding="utf-8")
+    assert m1a.working_tree_changes(repo, set()) == [f"?? docs/verification/{m1a.CSV_NAME}"]
