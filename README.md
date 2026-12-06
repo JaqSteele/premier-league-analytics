@@ -2,7 +2,7 @@
 
 A research project that estimates probabilities for English Premier League outcomes and events, and evaluates how well calibrated those probabilities are. Whether they reveal persistent differences from betting-market prices is a hypothesis to be tested later, not an assumption or an objective.
 
-> **Status: milestone M1 (data foundation).** No model, feature, prediction or betting analysis exists yet.
+> **Status: milestone M1 (data foundation).** Cross-platform CI (Windows and Linux) verified on 2026-12-06. No model, feature, prediction or betting analysis exists yet.
 
 ## Implemented
 
@@ -14,7 +14,7 @@ A research project that estimates probabilities for English Premier League outco
 | Validation report | Measures matches and teams per season against expected counts, missing and duplicate fixtures, unresolved team names, missing half-time scores and kickoff times | `src/pla/validation/report.py` |
 | Licence gate | A source disabled in `configs/sources.yaml` cannot be ingested | `src/pla/pipeline.py` |
 | Command line | `pla ingest openfootball`, `pla validate openfootball` | `src/pla/cli.py` |
-| Tests | No provider data and no network access. Match data in tests is synthetic; one test also reads the project's own team-alias mapping (`configs/team_aliases.csv`) | `tests/` |
+| Tests | No provider data downloaded and no network requests made during tests. Match data in tests is synthetic; one test also reads the project's own team-alias mapping (`configs/team_aliases.csv`) | `tests/` |
 
 ## Planned
 
@@ -31,7 +31,7 @@ A research project that estimates probabilities for English Premier League outco
 
 ## Setup (Windows 11, PowerShell)
 
-> These Windows instructions use standard uv commands but have not yet been independently confirmed on a Windows machine. So far the code has been tested on Linux only.
+> On Windows 11 (2026-12-06), `uv run pytest` passed all 30 tests and `ruff check` / `ruff format --check` passed. The Windows ingestion and validation commands have not yet been run.
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) (one-time):
    `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`
@@ -44,7 +44,9 @@ A research project that estimates probabilities for English Premier League outco
    `uv run pla validate openfootball`
    The report is written to `data\processed\validation_report.md`.
 
-macOS and Linux use the same commands. Automated tests on Windows and Linux are configured in GitHub Actions (`.github/workflows/tests.yml`) but have not yet run there, because the repository has not been published yet.
+macOS and Linux use the same commands.
+
+**Continuous integration.** Tests use synthetic match data and the project's own configuration files. The test suite does not download provider data or make network requests. CI runs linting, formatting checks and tests on Windows and Linux, using GitHub Actions (`.github/workflows/tests.yml`) on every push and pull request. First verified on 2026-12-06: [run 47666996464](https://github.com/JaqSteele/premier-league-analytics/actions/runs/47666996464) passed on both `ubuntu-latest` and `windows-latest` for commit `4fe7d06`, including linting, formatting checks and all 30 tests.
 
 ## Data and licensing
 
