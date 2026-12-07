@@ -5,8 +5,9 @@ description = "Premier League analytics: calibrated probabilities and market eva
 readme = "README.md"
 requires-python = ">=3.11,<3.12"
 license = { text = "MIT" }
-# M1 dependencies only. Later milestones add their own, documented in the decision log.
+# Each milestone adds its own dependencies, documented in the decision log (NumPy: D-025).
 dependencies = [
+    "numpy>=2.0",
     "pandas>=2.2",
     "pyarrow>=16",
     "pyyaml>=6",
