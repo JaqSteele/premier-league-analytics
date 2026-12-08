@@ -2,7 +2,7 @@
 
 A research project that estimates probabilities for English Premier League outcomes and events, and evaluates how well calibrated those probabilities are. Whether they reveal persistent differences from betting-market prices is a hypothesis to be tested later, not an assumption or an objective.
 
-> **Status: M1 (data foundation) complete; M2 (evaluation harness) in progress: M2.1 forecast metrics and M2.2 evaluation framework implemented.** All 80 M1-A spot checks confirmed (2026-12-06). A date defect affecting 66 matches in 2019/20 was found after M1-A and is corrected through documented overrides (see `docs/verification/2026-12-06_2019-20_date_defect.md`). No model, prediction or betting analysis exists yet.
+> **Status: M1 (data foundation) complete; M2 (evaluation harness) in progress: M2.1 forecast metrics, M2.2 evaluation framework and M2.3 walk-forward experiments implemented; baselines not yet run on real data.** All 80 M1-A spot checks confirmed (2026-12-06). A date defect affecting 66 matches in 2019/20 was found after M1-A and is corrected through documented overrides (see `docs/verification/2026-12-06_2019-20_date_defect.md`). No model results, predictions on real data or betting analysis exist yet.
 
 ## Implemented
 
@@ -18,14 +18,15 @@ A research project that estimates probabilities for English Premier League outco
 | Forecast metrics (M2.1) | 1X2 log loss (sole primary and model-selection metric), RPS, Brier score and accuracy (secondary), computed per match with strict input validation and arithmetic-mean aggregation; infinite log losses are counted, never hidden. Definitions: `docs/metrics.md` | `src/pla/evaluation/` |
 | Evaluation framework (M2.2) | Validates forecast tables, matches them one-to-one with an explicit scope of development matches, enforces the final-test lock and the point-in-time cutoff, scores them with the M2.1 metrics and compares two runs match by match; canonical data and configuration hashes for provenance. No models or forecasts yet. Definitions: `docs/evaluation.md` | `src/pla/evaluation/` |
 | Licence gate | A source disabled in `configs/sources.yaml` cannot be ingested | `src/pla/pipeline.py` |
-| Command line | `pla ingest openfootball`, `pla validate openfootball` | `src/pla/cli.py` |
+| Walk-forward experiments (M2.3) | Chronological driver forecasting each match date from strictly earlier results only, with a five-field target interface; uniform and historical base-rate baselines; shared leakage checks for every model; season roles (2010/11 burn-in, 2011/12 to 2020/21 validation, 2021/22 and 2022/23 selection holdout); atomic, verified run records and index. Definitions: `docs/experiments.md` | `src/pla/evaluation/walk_forward.py`, `src/pla/models/`, `src/pla/experiments/` |
+| Command line | `pla ingest openfootball`, `pla validate openfootball`, `pla run`, `pla runs list / show / verify / compare` | `src/pla/cli.py`, `src/pla/experiments/commands.py` |
 | Tests | No provider data downloaded and no network requests made during tests. Match data in tests is synthetic; some tests also read the project's own configuration (`configs/team_aliases.csv`, `configs/date_overrides.csv`, `configs/competition.yaml`) and the 2019/20 date re-verification record in `docs/verification/` | `tests/` |
 
 ## Planned
 
 | Milestone | What | Status |
 | --- | --- | --- |
-| M2 | Walk-forward evaluation harness; uniform, base-rate and Elo baselines | In progress: M2.1 metrics and M2.2 framework done |
+| M2 | Walk-forward evaluation harness; uniform and base-rate baselines (M2.3); Elo baseline and uncertainty intervals (M2.4) | In progress: M2.1 to M2.3 done |
 | M3 | Poisson and Dixon-Coles goal models for 1X2 and Over/Under 2.5 | Not started |
 | M4 | Licensed odds ingestion, de-margining, closing-line value | Not started |
 | M5 | Machine-learning comparison against the best statistical model | Not started |
@@ -36,7 +37,7 @@ A research project that estimates probabilities for English Premier League outco
 
 ## Setup (Windows 11, PowerShell)
 
-> On Windows 11 (2026-12-08), all 537 tests passed in the project's uv environment (`.venv`), and `ruff check` / `ruff format --check` passed. On 2026-12-06, `pla ingest openfootball` (from the cached raw files) and `pla validate openfootball` also ran on Windows: 66 date overrides applied, no date errors or warnings.
+> On Windows 11 (2026-12-08), all 765 tests passed in the project's uv environment (`.venv`), and `ruff check` / `ruff format --check` passed. On 2026-12-06, `pla ingest openfootball` (from the cached raw files) and `pla validate openfootball` also ran on Windows: 66 date overrides applied, no date errors or warnings.
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) (one-time):
    `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`
@@ -72,7 +73,7 @@ Known data limitations (current source):
 
 ## Project documents
 
-`docs/charter.md`, `docs/research_questions.md`, `docs/metrics.md`, `docs/evaluation.md`, `docs/schema.md`, `docs/decisions/decision_log.md`, `docs/open_questions.md`.
+`docs/charter.md`, `docs/research_questions.md`, `docs/metrics.md`, `docs/evaluation.md`, `docs/experiments.md`, `docs/schema.md`, `docs/decisions/decision_log.md`, `docs/open_questions.md`.
 
 ## Licence
 

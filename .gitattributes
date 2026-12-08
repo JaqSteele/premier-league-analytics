@@ -1,2 +1,4 @@
 # M1-A verification evidence: stored byte-for-byte so recorded SHA-256 hashes stay valid.
 docs/verification/* -text
+# Experiment run records and index: byte-for-byte, so canonical JSON and record hashes stay valid.
+experiments/** -text

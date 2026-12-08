@@ -47,6 +47,14 @@ class ProvenanceError(EvaluationInputError):
     """A provenance record, hash input or manifest is invalid or inconsistent."""
 
 
+class HoldoutLockError(EvaluationInputError):
+    """Selection-holdout seasons were requested for scoring before M3 opens them (D-032)."""
+
+
+class WalkForwardError(EvaluationInputError):
+    """A walk-forward run could not be completed (decision D-023)."""
+
+
 def with_ids(message: str, ids: Iterable[object]) -> str:
     """Append how many identifiers failed and the first few of them, in sorted order."""
     shown = sorted(str(i) for i in ids)

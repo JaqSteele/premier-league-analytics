@@ -2,7 +2,7 @@
 
 How 1X2 forecasts are checked, matched to matches and results, scored with the M2.1 metrics (`docs/metrics.md`) and compared. Code: `src/pla/evaluation/`. Decisions: D-001, D-002, D-014, D-015, D-024, D-026 to D-031.
 
-M2.2 contains no models and no forecasts. The walk-forward driver, the baselines and the `pla evaluate` command come in M2.3; uncertainty intervals in M2.4.
+M2.2 itself contains no models and no forecasts. M2.3 adds the walk-forward driver, the baselines, the shared leakage checks, run storage and the `pla run` / `pla runs` commands (`docs/experiments.md`); uncertainty intervals come in M2.4.
 
 ## Workflow
 
@@ -27,7 +27,7 @@ Final-test **match metadata** (identifiers only, `locked_match_ids`) is kept, so
 - `load_development_data(processed_dir)` reads `match.parquet` (which holds no scores) and works out the development match_ids. It then reads only the `match_id` column of `match_result.parquet` (no goals) and rejects result rows whose match_id is not in the match table. Finally it reads `match_result.parquet` with only the columns `match_id, home_goals, away_goals` and a pyarrow filter on those match_ids. The processed results file is a single row group, so pyarrow decodes it in full, final-test rows included, in its own buffers before the filter removes them. Final-test results therefore never become pandas or Python objects and never leave the function, but they are, briefly, decoded in Arrow memory. With one combined file nothing stronger is possible; physical separation is deferred to the final-test opening procedure in M3 (D-024).
 - `development_data_from_frames(matches, results)` refuses results for locked matches (`FinalTestLockError`) instead of dropping them.
 
-`DevelopmentData` keeps its tables private and returns copies (`matches()`); it has no public results accessor. Validated objects (`DevelopmentData`, `EvaluationScope`, `ForecastTable`, `AlignedForecasts`, `History`, `EvaluationResult`, `Comparison`) can be created only by their factory functions: direct construction and `dataclasses.replace` raise `TypeError`, and cheap consistency checks (for example the scope hash against its match_ids, `run_id` format, exact coverage of the scope) run again whenever one is created. Results are read only by the evaluation layer and by `history_before`. Forecasting functions (M2.3) receive only the `History` returned by `history_before`, never the `DevelopmentData`. These are practical architectural safeguards, not a security guarantee: Python cannot stop code that deliberately reaches into private state or reads files itself.
+`DevelopmentData` keeps its tables private and returns copies (`matches()`); it has no public results accessor. Validated objects (`DevelopmentData`, `EvaluationScope`, `ForecastTable`, `AlignedForecasts`, `History`, `EvaluationResult`, `Comparison`) can be created only by their factory functions: direct construction and `dataclasses.replace` raise `TypeError`, and cheap consistency checks (for example the scope hash against its match_ids, `run_id` format, exact coverage of the scope) run again whenever one is created. Results are read only by the evaluation layer and by `history_before`. Forecasting models (M2.3) receive only the `History` returned by `history_before` and a restricted `Targets` with five pre-match fields (D-033), never the `DevelopmentData`. These are practical architectural safeguards, not a security guarantee: Python cannot stop code that deliberately reaches into private state or reads files itself.
 
 ### Data contract
 
@@ -75,7 +75,7 @@ The point-in-time rule (D-015, D-028): a forecast for a match on date D may use 
 - `history_before(data, as_of)` returns development matches with `match_date < as_of` and their results, as copies sorted by date and match_id. Final-test results cannot appear. It is the sanctioned way to obtain training data.
 - `align` checks each forecast's **declared** cutoff. It cannot see what a model actually used.
 
-These safeguards limit what data a model is given and check what forecasts declare. They do not prove that leakage is impossible. Tests that perturb future results and check that forecasts do not change (planned for M2.3, once forecasting functions exist) detect leakage only through the routes they perturb.
+These safeguards limit what data a model is given and check what forecasts declare. They do not prove that leakage is impossible. The shared leakage checks of M2.3 (`docs/experiments.md`), which perturb future, same-day and target results and check that forecasts do not change, detect leakage only through the routes they perturb.
 
 ## Scoring
 
@@ -133,8 +133,8 @@ Reference: matches `m_a, 2021-22, 2021-08-14, finished, alpha, beta` (result 2�
  "overall": {...}, "by_season": {...}, "infinite_log_loss_match_ids": [...]}
 ```
 
-An infinite mean log loss is written as the string `"+inf"`; NaN and −∞ are rejected. Per-match rows are not part of the record. Writing records to `experiments/` and keeping a run index are deferred to M2.3, when there are real runs.
+An infinite mean log loss is written as the string `"+inf"`; NaN and −∞ are rejected. Per-match rows are not part of the record. Run records in `experiments/` and the run index are described in `docs/experiments.md` (M2.3).
 
 ## Deferred
 
-Walk-forward driver, baselines and `pla evaluate` (M2.3); reusable future-invariance tests (M2.3); run storage and index (M2.3); uncertainty intervals (M2.4); calibration; physical separation of final-test results and the opening procedure (M3); Q15 (a validation hold-out within the development seasons, M2.3).
+Uncertainty intervals (M2.4); calibration; physical separation of final-test results and the holdout and final-test opening procedures (M3). The walk-forward driver, baselines, leakage checks, run storage and Q15 were completed in M2.3 (`docs/experiments.md`, D-032).

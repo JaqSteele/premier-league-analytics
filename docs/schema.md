@@ -1,6 +1,6 @@
 # Internal data schema
 
-Every provider adapter outputs the same tables; nothing downstream reads a provider's own format. Implemented in M1: `team`, `team_alias`, `match`, `match_result` (`src/pla/schema/tables.py`). Planned: `team_match_stats`, `player_match_stats`, `odds_snapshot`. Forecasts for evaluation have a fixed format (below); storing them as a table comes with M2.3.
+Every provider adapter outputs the same tables; nothing downstream reads a provider's own format. Implemented in M1: `team`, `team_alias`, `match`, `match_result` (`src/pla/schema/tables.py`). Planned: `team_match_stats`, `player_match_stats`, `odds_snapshot`. Forecasts for evaluation have a fixed format (below); walk-forward runs store them as local, git-ignored Parquet files (`docs/experiments.md`).
 
 | Table | One row per | Columns |
 | --- | --- | --- |

@@ -1,0 +1,238 @@
+"""Shared leakage checks for every registered model, plus negative controls (D-033).
+
+Each registered model must pass every check. The negative-control models leak on purpose,
+through `leakage_checks.WORLD` (a stand-in for data outside a model's arguments) or by reading
+files, to show that each check detects the leak it targets, and that the same-day and future
+checks tell those two leaks apart. Passing the checks does not prove a model leak-free.
+"""
+
+import itertools
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+from league_helpers import league
+from leakage_checks import (
+    ALL_CHECKS,
+    WORLD,
+    check_deterministic,
+    check_no_file_access,
+    check_no_future_results,
+    check_no_locked_results,
+    check_no_same_day_results,
+    check_no_target_outcome_access,
+    check_stateless_across_dates,
+)
+
+import pla.evaluation
+from pla.models import MODELS, create_model
+
+
+@pytest.mark.parametrize(
+    ("model_id", "check"),
+    list(itertools.product(sorted(MODELS), ALL_CHECKS)),
+    ids=lambda value: value if isinstance(value, str) else value.__name__,
+)
+def test_registered_models_pass_every_leakage_check(model_id, check):
+    check(lambda: create_model(model_id))
+
+
+# --- Negative controls: deliberately leaky models ---
+
+
+class _Control:
+    model_version = "1"
+
+    def config(self):
+        return {}
+
+    @staticmethod
+    def home_share(results):
+        if results.empty:
+            return 1 / 3
+        return float((results["home_goals"] > results["away_goals"]).mean())
+
+    def forecast(self, targets, home):
+        home = min(max(home, 0.05), 0.9)
+        return np.tile([home, (1 - home) / 2, (1 - home) / 2], (len(targets), 1))
+
+
+def _dated(results):
+    dates = WORLD["matches"].set_index("match_id")["match_date"]
+    return results.assign(match_date=results["match_id"].map(dates))
+
+
+class SameDayLeaker(_Control):
+    """Uses results of matches on the forecast date itself, from outside its inputs."""
+
+    model_id = "same-day-leaker"
+
+    def predict(self, history, targets):
+        results = _dated(WORLD["results"])
+        return self.forecast(
+            targets, self.home_share(results[results["match_date"] == targets.as_of])
+        )
+
+
+class FutureLeaker(_Control):
+    """Uses results dated after the forecast date, from outside its inputs."""
+
+    model_id = "future-leaker"
+
+    def predict(self, history, targets):
+        results = _dated(WORLD["results"])
+        return self.forecast(
+            targets, self.home_share(results[results["match_date"] > targets.as_of])
+        )
+
+
+class TargetLeaker(_Control):
+    """Looks up each target's own result from outside its inputs."""
+
+    model_id = "target-leaker"
+
+    def predict(self, history, targets):
+        results = WORLD["results"].set_index("match_id")
+        rows = []
+        for match_id in targets.match_ids:
+            home_win = results.loc[match_id, "home_goals"] > results.loc[match_id, "away_goals"]
+            rows.append([0.5, 0.25, 0.25] if home_win else [0.25, 0.25, 0.5])
+        return np.array(rows)
+
+
+class LockedPresenceLeaker(_Control):
+    """Changes its forecasts when final-test results are visible at all."""
+
+    model_id = "locked-presence-leaker"
+
+    def predict(self, history, targets):
+        shift = 0.0 if WORLD.get("final_results") is None else 0.1
+        return self.forecast(targets, 0.4 + shift)
+
+
+_ORIGINAL_FINAL_HOME_GOALS = float(league()[2]["home_goals"].mean())
+
+
+class LockedContentLeaker(_Control):
+    """Depends on the content of final-test results: identical forecasts whether the original
+    final-test results are visible or absent, different ones when their content changes."""
+
+    model_id = "locked-content-leaker"
+
+    def predict(self, history, targets):
+        final = WORLD.get("final_results")
+        shift = (
+            0.0 if final is None else float(final["home_goals"].mean()) - _ORIGINAL_FINAL_HOME_GOALS
+        )
+        return self.forecast(targets, 0.4 + 0.05 * shift)
+
+
+class StatefulModel(_Control):
+    """Carries a call counter from one date to the next."""
+
+    model_id = "stateful"
+
+    def __init__(self):
+        self.calls = 0
+
+    def predict(self, history, targets):
+        self.calls += 1
+        return self.forecast(targets, 0.3 + 0.001 * min(self.calls, 100))
+
+
+class RandomModel(_Control):
+    """Uses an unseeded random number generator."""
+
+    model_id = "random"
+
+    def predict(self, history, targets):
+        return np.random.default_rng().dirichlet([2, 2, 2], size=len(targets))
+
+
+class OpenReader(_Control):
+    model_id = "open-reader"
+
+    def predict(self, history, targets):
+        with open(__file__, encoding="utf-8") as handle:
+            handle.read(1)
+        return self.forecast(targets, 1 / 3)
+
+
+class SilentOpenReader(_Control):
+    """Tries to read a file and swallows the error: the attempt must still be detected."""
+
+    model_id = "silent-open-reader"
+
+    def predict(self, history, targets):
+        try:
+            open(__file__, encoding="utf-8").close()
+        except Exception:  # noqa: BLE001, S110 - the leak must still be detected
+            pass
+        return self.forecast(targets, 1 / 3)
+
+
+class PathReader(_Control):
+    model_id = "path-reader"
+
+    def predict(self, history, targets):
+        Path(__file__).read_text(encoding="utf-8")
+        return self.forecast(targets, 1 / 3)
+
+
+class ParquetReader(_Control):
+    model_id = "parquet-reader"
+
+    def predict(self, history, targets):
+        try:
+            pd.read_parquet("data/processed/match_result.parquet")
+        except Exception:  # noqa: BLE001, S110 - the leak must still be detected
+            pass
+        return self.forecast(targets, 1 / 3)
+
+
+class DataLoader(_Control):
+    model_id = "data-loader"
+
+    def predict(self, history, targets):
+        try:
+            pla.evaluation.load_development_data()
+        except Exception:  # noqa: BLE001, S110 - the leak must still be detected
+            pass
+        return self.forecast(targets, 1 / 3)
+
+
+@pytest.mark.parametrize(
+    ("check", "model", "message"),
+    [
+        (check_no_same_day_results, SameDayLeaker, "same day"),
+        (check_no_future_results, FutureLeaker, "results after"),
+        (check_no_target_outcome_access, TargetLeaker, "only the result of target"),
+        (check_no_locked_results, LockedPresenceLeaker, "presence of final-test"),
+        (check_no_locked_results, LockedContentLeaker, "content of final-test results"),
+        (check_stateless_across_dates, StatefulModel, "state between dates"),
+        (check_deterministic, StatefulModel, "not deterministic"),
+        (check_deterministic, RandomModel, "not deterministic"),
+        (check_no_file_access, OpenReader, "builtins.open"),
+        (check_no_file_access, SilentOpenReader, "builtins.open"),
+        (check_no_file_access, PathReader, "read_text"),
+        (check_no_file_access, ParquetReader, "pandas.read_parquet"),
+        (check_no_file_access, DataLoader, "load_development_data"),
+    ],
+    ids=lambda value: value.__name__ if hasattr(value, "__name__") else value,
+)
+def test_checks_detect_deliberate_leaks(check, model, message):
+    with pytest.raises(AssertionError, match=message):
+        check(model)
+
+
+@pytest.mark.parametrize(
+    ("check", "model"),
+    [
+        (check_no_future_results, SameDayLeaker),
+        (check_no_same_day_results, FutureLeaker),
+    ],
+    ids=lambda value: value.__name__,
+)
+def test_same_day_and_future_checks_tell_the_leaks_apart(check, model):
+    check(model)  # each leaker passes the other check

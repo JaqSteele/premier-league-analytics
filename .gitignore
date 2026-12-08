@@ -23,6 +23,9 @@ htmlcov/
 
 # Experiment artefacts (only small summaries go in results/)
 experiments/**/artifacts/
+# Temporary files of interrupted run or index writes (pla.experiments)
+experiments/.tmp-*
+experiments/*.tmp-*
 *.parquet
 *.duckdb
 

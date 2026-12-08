@@ -1,4 +1,4 @@
-"""Command line entry point: `pla ingest ...` and `pla validate ...`."""
+"""Command line entry point: `pla ingest`, `pla validate`, `pla run` and `pla runs ...`."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import argparse
 import sys
 
 from pla import paths
+from pla.experiments import commands as experiment_commands
 from pla.ingest.openfootball import season_range
 from pla.pipeline import DateIntegrityError, ingest, validate_and_publish
 
@@ -24,7 +25,11 @@ def main(argv: list[str] | None = None) -> int:
     p_val = sub.add_parser("validate", help="check interim data, write report and processed tables")
     p_val.add_argument("provider", choices=["openfootball"])
 
+    experiment_commands.add_parsers(sub)
+
     args = parser.parse_args(argv)
+    if args.command in ("run", "runs"):
+        return experiment_commands.handle(args)
     if args.command == "ingest":
         s = ingest(args.provider, season_range(args.seasons), refresh=args.refresh)
         print(

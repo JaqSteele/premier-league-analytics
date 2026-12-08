@@ -1,0 +1,103 @@
+# Walk-forward experiments (M2.3)
+
+How models are run chronologically, what they may see, how leakage is checked, how runs are stored and how they are inspected. Code: `src/pla/evaluation/walk_forward.py`, `periods.py`, `targets.py`; `src/pla/models/`; `src/pla/experiments/`. Decisions: D-023, D-032 to D-035. Scoring and comparison use the M2.2 framework unchanged (`docs/evaluation.md`).
+
+M2.3 contains two baselines only. Elo and other models, and uncertainty intervals, come in M2.4. Running the baselines on real data is a separate, explicitly approved step.
+
+## Season roles (D-032)
+
+| Role | Seasons | Use |
+| --- | --- | --- |
+| Burn-in | 2010-11 | History only; never scored |
+| Validation | 2011-12 to 2020-21 | All M2.3/M2.4 development, tuning and comparison |
+| Selection holdout | 2021-22, 2022-23 | History like any earlier season; never scored until M3 opens it once, with a recorded opening, to choose among pre-registered finalists |
+| Final test (locked) | 2023-24 onwards | Unchanged (D-014, D-024) |
+
+The M2.3 walk-forward driver, run storage and commands score only validation seasons; they offer no route to score the burn-in season or the holdout. M2.2's general evaluation functions (`build_scope`, `align`, `evaluate`) do not apply season roles and can still score any development scope if called directly; final-test seasons remain locked by M2.2 itself. The driver has no option to score the holdout; M3 adds the formal opening procedure, after which the holdout is evaluated chronologically, with earlier holdout results available as history for later holdout dates.
+
+## Walk-forward driver (D-023)
+
+`run_walk_forward(forecaster, data, scope, run_id=..., git_commit=None, git_dirty=None)`:
+
+1. checks that every season and match of the scope is a validation season (`check_scorable`);
+2. groups the scope's matches by `match_date` and processes the dates in ascending order;
+3. for each date D: `history_before(data, D)` (development matches dated strictly before D, and their results) and `make_targets(data, D's matches, D)`; one call `forecaster.predict(history, targets)` forecasts all of D's matches together;
+4. sets `information_cutoff_date = D − 1 day` for each forecast. This is the latest date whose results were permitted, not the latest date present in the history: it is defined for an empty history and never implies that same-day results were available;
+5. passes the forecasts through `validate_forecast_table`, `align` (which re-checks coverage, the final-test lock and every cutoff), a `RunManifest` and `evaluate`.
+
+A model that raises, returns the wrong shape, non-numeric values or invalid probabilities stops the run with a `WalkForwardError` naming the model and date. There are no retries, fallback probabilities or partial results, and nothing is saved. The run configuration recorded and hashed in the manifest is `{"model": <model config>, "walk_forward": {"driver_version": "1", "cutoff_rule": "match_date_minus_1_day", "batching": "match_date"}}`.
+
+## What a model sees (D-033)
+
+A model implements `model_id`, `model_version`, `config()` and `predict(history, targets)` (`pla.models.base.Forecaster`). It receives only:
+
+- `History`: development matches dated strictly before D (with their pre-match fields and status) and their results;
+- `Targets`: for each match on D, `match_id`, `season`, `match_date`, `home_team_id`, `away_team_id`. No scores, no `status` (which shows whether a match was played), nothing else.
+
+`match_date` is the date actually played, after any rescheduling, as everywhere in the dataset (D-021): a model knows the date the fixture took place, but nothing about its result.
+
+M2.3 models must be stateless and deterministic: `predict` depends only on the configuration, `history` and `targets`; no file reads, global or cached state, or randomness.
+
+## Baselines (D-034)
+
+**Uniform** (`uniform`, version 1, no configuration): 1/3 for each outcome. A reference point; its log loss is ln 3.
+
+**Historical base rate** (`base-rate`, version 1): with n_k the count of outcome k among all results in the history (pooled across seasons, an expanding window) and N their total,
+
+p_k = (n_k + α/3) / (N + α), α = 3,
+
+one pseudo-count per outcome. It keeps every probability strictly positive (so log loss cannot be infinite) and pulls estimates towards uniform when the history is small; with an empty history the forecast is exactly uniform. α is fixed by D-034 and is not a tuning parameter: any other configuration is rejected. Every match on a date gets the same probabilities. Known limitation: a pooled rate adapts slowly to changes such as the fall in home advantage in the 2020-21 season played without crowds.
+
+## Leakage: structure and checks
+
+**Enforced by structure** (the code makes these impossible through the public interfaces): final-test results never enter `DevelopmentData`; `History` holds only matches dated before D; `Targets` has exactly the five pre-match fields; the driver chooses the dates, history, targets and cutoff; `align` re-checks every cutoff. Season roles are enforced by the M2.3 driver, run storage and commands, not by M2.2's general `evaluate`.
+
+**Detected by tests** (`tests/leakage_checks.py`, run for every registered model by `tests/test_model_leakage.py`, on synthetic data through the real driver):
+
+| Check | Detects |
+| --- | --- |
+| `check_no_same_day_results` | Forecasts for date X changing when results dated exactly X are changed |
+| `check_no_future_results` | Forecasts up to date X changing when results dated after X are changed or removed |
+| `check_no_target_outcome_access` | A forecast changing when only its own match's result changes |
+| `check_no_locked_results` | Final-test results accepted, or forecasts depending on the presence or content of final-test results |
+| `check_inputs_are_restricted` | Targets with other fields; history containing same-day, later, target or final-test matches |
+| `check_no_file_access` | Attempts to read files through the common routes patched during `predict` (not a complete sandbox; see below) |
+| `check_deterministic` | Different forecasts from repeated runs or a reused instance |
+| `check_stateless_across_dates` | Forecasts depending on the order of earlier calls |
+| `check_cutoffs` | A cutoff other than the day before the match |
+
+`check_no_same_day_results` and `check_no_future_results` are separate, so the two leaks are told apart; `check_no_locked_results` checks both the presence and the content of final-test results; `check_no_file_access` blocks common file-reading routes (`open`, `pathlib`, pandas/pyarrow/NumPy readers, `load_development_data`, `pla.store.tables.read_table`) during `predict`. It is not a sandbox: names bound before the call, other readers, native code, subprocesses, network and environment access are not covered. The perturbation checks change only in-memory tables, so they cannot detect real file reads. Negative-control models that leak on purpose are caught by the corresponding checks. The checks are tests, not proofs: they detect leakage only through the routes they change. A model can pass them and still leak, for example through built-in knowledge of real results; code review remains necessary.
+
+## Run records (D-035)
+
+```
+experiments/<run_id>/run.json                     committed: aggregate record, canonical JSON
+experiments/<run_id>/artifacts/forecasts.parquet  git-ignored: the six-column forecast table
+experiments/index.csv                             committed: one row per run
+```
+
+`run.json` (format `pla.experiment.run/1`) holds the evaluation record (`EvaluationResult.to_record()`: manifest with model identity, configuration and hash, git commit and dirty flag, creation time, software versions, metrics version and data snapshot hash; scope seasons, size and hash; overall and per-season metrics; infinite-log-loss match_ids), the walk-forward settings and dates, and the forecast file's path, SHA-256 and row count. It contains aggregate metrics and identifiers only: no scores and no per-match rows. The forecast file contains no outcomes; it is kept locally (`.gitignore`, consistent with `DATA_LICENSING.md` rule 1) so a run can be re-scored.
+
+`index.csv` is rebuilt from all `run.json` files (the source of truth), sorted by creation time and run_id, with the record's SHA-256 in each row. `.gitattributes` stores `experiments/` byte-for-byte, so line-ending conversion cannot break canonical form or the hashes.
+
+Integrity: a run is written into a temporary directory and renamed into place in one step; the index is written to a temporary file and moved into place. An existing run_id is refused, and nothing deletes or overwrites a run. A store with an invalid record refuses new runs and index rebuilds until it is fixed. Failed runs write nothing.
+
+## Command line
+
+```
+pla run --model {uniform,base-rate} --run-id ID [--seasons 2011-12:2020-21] [--config FILE] [--allow-dirty]
+pla runs list
+pla runs show RUN_ID
+pla runs verify
+pla runs compare RUN_A RUN_B
+```
+
+- `pla run` refuses existing run ids, non-validation seasons (burn-in, holdout, final test) and a working tree with uncommitted source changes unless `--allow-dirty` is given; the dirty state (or unknown git state) is recorded. Changes under `experiments/` are not counted as dirty.
+- `pla runs verify` checks every record (structure, canonical form, manifest hashes), every local forecast file against its recorded hash, leftover temporary files, and that the index matches the records. It exits 1 on any error; a missing local forecast file is a warning.
+- `pla runs compare` re-scores both runs from their forecast files through the M2.2 framework (the current data must have the recorded snapshot, the rebuilt scope the recorded hash, and the re-scored summary must equal the record) and prints paired differences A − B, overall and per season. Log loss is `not_comparable` if either run has infinite values (D-029); RPS, Brier and accuracy are diagnostics. No intervals until M2.4.
+
+`--processed-dir` and `--experiments-dir` default to `data/processed/` and `experiments/`.
+
+## Deferred
+
+Elo and models that carry state between dates (M2.4, with an extension of the model contract); uncertainty intervals (M2.4, D-030); calibration; the holdout and final-test opening procedures (M3); bookmaker comparison (M4).

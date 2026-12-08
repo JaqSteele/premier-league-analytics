@@ -23,9 +23,11 @@ from pla.evaluation.errors import (
     EvaluationInputError,
     FinalTestLockError,
     ForecastSchemaError,
+    HoldoutLockError,
     ProvenanceError,
     ScopeError,
     TemporalIntegrityError,
+    WalkForwardError,
 )
 from pla.evaluation.evaluate import EvaluationResult, evaluate
 from pla.evaluation.forecasts import FORECAST_COLUMNS, ForecastTable, validate_forecast_table
@@ -42,6 +44,13 @@ from pla.evaluation.metrics import (
     validate_forecasts,
 )
 from pla.evaluation.outcomes import AWAY, DRAW, HOME, OUTCOMES, as_outcome_index, outcome_index
+from pla.evaluation.periods import (
+    BURN_IN_SEASONS,
+    HOLDOUT_SEASONS,
+    VALIDATION_SEASONS,
+    check_scorable,
+    season_role,
+)
 from pla.evaluation.provenance import (
     HASH_SCHEME,
     RunManifest,
@@ -50,17 +59,23 @@ from pla.evaluation.provenance import (
     data_snapshot_sha256,
     scope_sha256,
 )
+from pla.evaluation.targets import TARGET_COLUMNS, Targets, make_targets
+from pla.evaluation.walk_forward import WalkForwardRun, run_walk_forward
 
 __all__ = [
     "AWAY",
+    "BURN_IN_SEASONS",
     "DRAW",
     "FINAL_TEST_SEASONS",
     "FORECAST_COLUMNS",
     "HASH_SCHEME",
+    "HOLDOUT_SEASONS",
     "HOME",
     "METRICS_VERSION",
     "OUTCOMES",
     "SUM_TOL",
+    "TARGET_COLUMNS",
+    "VALIDATION_SEASONS",
     "AlignedForecasts",
     "AlignmentError",
     "Comparison",
@@ -74,17 +89,22 @@ __all__ = [
     "ForecastSchemaError",
     "ForecastTable",
     "History",
+    "HoldoutLockError",
     "MetricComparison",
     "ProvenanceError",
     "RunManifest",
     "ScopeError",
+    "Targets",
     "TemporalIntegrityError",
+    "WalkForwardError",
+    "WalkForwardRun",
     "accuracy_per_match",
     "align",
     "as_outcome_index",
     "brier_per_match",
     "build_scope",
     "canonical_json",
+    "check_scorable",
     "compare",
     "config_sha256",
     "data_snapshot_sha256",
@@ -93,11 +113,14 @@ __all__ = [
     "history_before",
     "load_development_data",
     "log_loss_per_match",
+    "make_targets",
     "mean_score",
     "outcome_index",
     "rps_per_match",
+    "run_walk_forward",
     "scope_sha256",
     "score_summary",
+    "season_role",
     "validate_forecast_table",
     "validate_forecasts",
 ]
