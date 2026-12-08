@@ -2,7 +2,9 @@
 
 `pla run` refuses a working tree with uncommitted source changes unless `--allow-dirty` is given
 (the dirty state is then recorded), refuses run ids that already exist, and scores validation
-seasons only (D-032). Nothing here opens the selection holdout or the final test.
+seasons only (D-032). Both commands load data with `load_validation_data`, which opens only
+burn-in and validation result files (D-036); nothing here opens selection-holdout or final-test
+results.
 """
 
 from __future__ import annotations
@@ -17,10 +19,10 @@ from pla.evaluation import (
     EvaluationInputError,
     build_scope,
     compare,
-    load_development_data,
     run_walk_forward,
 )
-from pla.evaluation.periods import VALIDATION_SEASONS
+from pla.evaluation.periods import VALIDATION_SEASONS, check_scorable_seasons
+from pla.experiments.data_access import load_validation_data
 from pla.experiments.git_state import GitStateError, read_git_state
 from pla.experiments.store import (
     DEFAULT_EXPERIMENTS_DIR,
@@ -81,6 +83,7 @@ def _run(args: argparse.Namespace) -> int:
     if (experiments_dir / args.run_id).exists():
         raise RunStoreError(f"run {args.run_id!r} already exists; run ids are never reused")
     seasons = season_range(args.seasons)
+    check_scorable_seasons(seasons)  # season roles are checked before any data is read
     config = None
     if args.config:
         config = json.loads(Path(args.config).read_text(encoding="utf-8"))
@@ -96,7 +99,7 @@ def _run(args: argparse.Namespace) -> int:
         raise RunStoreError(
             f"uncommitted source changes ({shown}); commit them or use --allow-dirty"
         )
-    data = load_development_data(Path(args.processed_dir))
+    data = load_validation_data(Path(args.processed_dir))  # burn-in and validation only (D-036)
     scope = build_scope(data, seasons)
     run = run_walk_forward(
         model,
@@ -170,7 +173,7 @@ def _compare(args: argparse.Namespace) -> int:
     experiments_dir = Path(args.experiments_dir)
     check_run_id(args.run_a)
     check_run_id(args.run_b)
-    data = load_development_data(Path(args.processed_dir))
+    data = load_validation_data(Path(args.processed_dir))  # burn-in and validation only (D-036)
     comparison = compare(
         load_run_result(experiments_dir, args.run_a, data),
         load_run_result(experiments_dir, args.run_b, data),

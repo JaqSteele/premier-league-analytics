@@ -26,6 +26,10 @@ from leakage_checks import (
 )
 
 import pla.evaluation
+import pla.experiments
+import pla.experiments.commands
+import pla.experiments.data_access
+import pla.store.partitions
 from pla.models import MODELS, create_model
 
 
@@ -202,6 +206,63 @@ class DataLoader(_Control):
         return self.forecast(targets, 1 / 3)
 
 
+# A directory that does not exist: the real loaders would fail at their first existence check,
+# before reaching any pandas/pyarrow/open call, so only an explicit route detects these calls.
+_NO_DATA = Path("no-such-processed-directory")
+
+
+class ValidationDataLoader(_Control):
+    """Calls the M2.3 experiment loader through the package export."""
+
+    model_id = "validation-data-loader"
+
+    def predict(self, history, targets):
+        try:
+            pla.experiments.load_validation_data(_NO_DATA)
+        except Exception:  # noqa: BLE001, S110 - the leak must still be detected
+            pass
+        return self.forecast(targets, 1 / 3)
+
+
+class ValidationDataModuleLoader(_Control):
+    """Calls the M2.3 experiment loader through its defining module."""
+
+    model_id = "validation-data-module-loader"
+
+    def predict(self, history, targets):
+        try:
+            pla.experiments.data_access.load_validation_data(_NO_DATA)
+        except Exception:  # noqa: BLE001, S110 - the leak must still be detected
+            pass
+        return self.forecast(targets, 1 / 3)
+
+
+class ManifestReader(_Control):
+    """Reads the per-season result manifest."""
+
+    model_id = "manifest-reader"
+
+    def predict(self, history, targets):
+        try:
+            pla.store.partitions.read_manifest(_NO_DATA)
+        except Exception:  # noqa: BLE001, S110 - the leak must still be detected
+            pass
+        return self.forecast(targets, 1 / 3)
+
+
+class CommandsDataLoader(_Control):
+    """Calls the loader through the name `pla.experiments.commands` imported directly."""
+
+    model_id = "commands-data-loader"
+
+    def predict(self, history, targets):
+        try:
+            pla.experiments.commands.load_validation_data(_NO_DATA)
+        except Exception:  # noqa: BLE001, S110 - the leak must still be detected
+            pass
+        return self.forecast(targets, 1 / 3)
+
+
 @pytest.mark.parametrize(
     ("check", "model", "message"),
     [
@@ -218,6 +279,10 @@ class DataLoader(_Control):
         (check_no_file_access, PathReader, "read_text"),
         (check_no_file_access, ParquetReader, "pandas.read_parquet"),
         (check_no_file_access, DataLoader, "load_development_data"),
+        (check_no_file_access, ValidationDataLoader, "experiments.load_validation_data"),
+        (check_no_file_access, ValidationDataModuleLoader, "data_access.load_validation_data"),
+        (check_no_file_access, ManifestReader, "partitions.read_manifest"),
+        (check_no_file_access, CommandsDataLoader, "commands.load_validation_data"),
     ],
     ids=lambda value: value.__name__ if hasattr(value, "__name__") else value,
 )

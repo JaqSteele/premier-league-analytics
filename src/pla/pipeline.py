@@ -14,6 +14,7 @@ from pla.corrections import apply_date_overrides, load_date_overrides
 from pla.ingest.base import Fetcher, http_fetcher
 from pla.ingest.openfootball import OpenFootballAdapter
 from pla.schema import TABLES, check_columns
+from pla.store.partitions import publish_results_by_season
 from pla.store.raw import RawStore
 from pla.store.tables import read_table, write_table
 from pla.teams import load_aliases, team_table
@@ -130,6 +131,9 @@ def validate_and_publish(
 
     write_table(match_out, processed, "match")
     write_table(result_out, processed, "match_result")
+    # One file per season as well (decision D-036), so that experiments can read permitted
+    # seasons without opening files that hold selection-holdout or final-test results.
+    publish_results_by_season(result_out, match_out, processed)
     write_table(teams, processed, "team")
     write_table(aliases[list(TABLES["team_alias"].columns)], processed, "team_alias")
     return report

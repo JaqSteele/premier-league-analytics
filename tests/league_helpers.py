@@ -80,14 +80,26 @@ def league(dev_seasons=DEV_SEASONS, final_seasons=FINAL_SEASONS, seed: int = 0):
     return matches, results, final_results
 
 
-def write_processed_league(directory: Path, seed: int = 0) -> Path:
-    """Synthetic processed tables (all seasons, final-test results included, as on disk)."""
-    matches, results, final_results = league(seed=seed)
+# Every development season (burn-in, validation and holdout) plus one final-test season, so the
+# restricted M2.3 loader (which needs all 11 burn-in and validation seasons) can be exercised.
+ALL_DEV_SEASONS = tuple(f"{y}-{(y + 1) % 100:02d}" for y in range(2010, 2023))
+PROTECTED_SEASONS = ("2021-22", "2022-23", "2023-24")
+
+
+def write_processed_league(
+    directory: Path, seed: int = 0, dev_seasons=ALL_DEV_SEASONS, final_seasons=FINAL_SEASONS
+) -> Path:
+    """Synthetic processed tables as `pla validate` publishes them: match.parquet, the combined
+    match_result.parquet (all seasons, final-test results included) and the per-season files."""
+    from pla.store.partitions import publish_results_by_season
+
+    matches, results, final_results = league(dev_seasons, final_seasons, seed=seed)
     directory.mkdir(parents=True, exist_ok=True)
-    matches.assign(round="Matchday", competition="EPL").to_parquet(
-        directory / "match.parquet", index=False
+    published = matches.assign(round="Matchday", competition="EPL")
+    published.to_parquet(directory / "match.parquet", index=False)
+    combined = pd.concat([results, final_results], ignore_index=True).assign(
+        ht_home_goals=0, ht_away_goals=0
     )
-    pd.concat([results, final_results], ignore_index=True).to_parquet(
-        directory / "match_result.parquet", index=False
-    )
+    combined.to_parquet(directory / "match_result.parquet", index=False)
+    publish_results_by_season(combined, published, directory)
     return directory

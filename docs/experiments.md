@@ -1,6 +1,6 @@
 # Walk-forward experiments (M2.3)
 
-How models are run chronologically, what they may see, how leakage is checked, how runs are stored and how they are inspected. Code: `src/pla/evaluation/walk_forward.py`, `periods.py`, `targets.py`; `src/pla/models/`; `src/pla/experiments/`. Decisions: D-023, D-032 to D-035. Scoring and comparison use the M2.2 framework unchanged (`docs/evaluation.md`).
+How models are run chronologically, what they may see, how leakage is checked, how runs are stored and how they are inspected. Code: `src/pla/evaluation/walk_forward.py`, `periods.py`, `targets.py`; `src/pla/models/`; `src/pla/experiments/`. Decisions: D-023, D-032 to D-037. Scoring and comparison use the M2.2 framework unchanged (`docs/evaluation.md`).
 
 M2.3 contains two baselines only. Elo and other models, and uncertainty intervals, come in M2.4. Running the baselines on real data is a separate, explicitly approved step.
 
@@ -15,6 +15,17 @@ M2.3 contains two baselines only. Elo and other models, and uncertainty interval
 
 The M2.3 walk-forward driver, run storage and commands score only validation seasons; they offer no route to score the burn-in season or the holdout. M2.2's general evaluation functions (`build_scope`, `align`, `evaluate`) do not apply season roles and can still score any development scope if called directly; final-test seasons remain locked by M2.2 itself. The driver has no option to score the holdout; M3 adds the formal opening procedure, after which the holdout is evaluated chronologically, with earlier holdout results available as history for later holdout dates.
 
+## Data available to experiments (D-036)
+
+Four things are kept apart:
+
+- **Data preparation.** `pla validate` reads every result, as it always has, validates them and publishes the combined `match_result.parquet` (kept for M2.2) and one file per season in `data/processed/match_result_by_season/`, with a manifest (row counts, file hashes, and the hash of `match.parquet`). The per-season files are written into a temporary directory, read back and checked (complete, no duplicates, every row in its own season's file), then moved into place. If no set exists yet, that is one directory rename. If a set already exists, it takes two renames: the existing directory is renamed to a backup, then the new directory is renamed into place, and the backup is deleted. Between those two renames there is a brief window in which `match_result_by_season/` does not exist. An ordinary exception is rolled back (the temporary directory is removed and the previous set restored), but a process or machine crash between the two renames is not covered: it can leave no published set (the backup remains as a hidden `.old-` directory) until `pla validate` is run again. The experiment loader then fails safely, with a missing-manifest error. This is acceptable for the single-user workflow; it is not a single atomic replacement.
+- **Experiments (M2.3).** `pla run` and `pla runs compare` load data only through `load_validation_data` (`src/pla/experiments/data_access.py`). It opens `match.parquet` (fixture details, no scores, filtered to permitted seasons; its bytes are hashed to check it matches the manifest), the manifest, and exactly the 11 result files for 2010-11 (burn-in) to 2020-21 (validation). It never opens the combined result file or any selection-holdout or final-test result file, so those results are neither decoded nor loaded; those seasons are absent from the experiment data. Season roles are checked before any data is read.
+- **Selection-holdout opening (M3).** The holdout result files are opened only by M3's recorded opening procedure.
+- **Final-test protection.** Unchanged (D-014, D-024): locked in M2.2, and never opened by the experiment loader.
+
+Every validation forecast uses only results dated before its match, all within 2010-11 to 2020-21 (D-022's season window ends each season by 31 July), so the restricted data gives exactly the same validation histories, forecasts and scores as the full development data. What changes is the data snapshot: an experiment snapshot covers burn-in and validation data only, and the run manifest's configuration records `data.result_seasons` and `data.result_access` (`burn_in_and_validation_only`), so it cannot be confused with a snapshot of the full development data. This does not mean protected results have never been read: data preparation reads them.
+
 ## Walk-forward driver (D-023)
 
 `run_walk_forward(forecaster, data, scope, run_id=..., git_commit=None, git_dirty=None)`:
@@ -25,7 +36,7 @@ The M2.3 walk-forward driver, run storage and commands score only validation sea
 4. sets `information_cutoff_date = D − 1 day` for each forecast. This is the latest date whose results were permitted, not the latest date present in the history: it is defined for an empty history and never implies that same-day results were available;
 5. passes the forecasts through `validate_forecast_table`, `align` (which re-checks coverage, the final-test lock and every cutoff), a `RunManifest` and `evaluate`.
 
-A model that raises, returns the wrong shape, non-numeric values or invalid probabilities stops the run with a `WalkForwardError` naming the model and date. There are no retries, fallback probabilities or partial results, and nothing is saved. The run configuration recorded and hashed in the manifest is `{"model": <model config>, "walk_forward": {"driver_version": "1", "cutoff_rule": "match_date_minus_1_day", "batching": "match_date"}}`.
+A model that raises, returns the wrong shape, non-numeric values or invalid probabilities stops the run with a `WalkForwardError` naming the model and date. There are no retries, fallback probabilities or partial results, and nothing is saved. The run configuration recorded and hashed in the manifest is `{"data": {"result_seasons": [...], "result_access": ...}, "model": <model config>, "walk_forward": {"driver_version": "1", "cutoff_rule": "match_date_minus_1_day", "batching": "match_date"}}`. `data.result_seasons` lists, in order, the seasons of the development data passed to the driver, that is, the seasons whose results were loaded. `data.result_access` is `burn_in_and_validation_only` if all of them are burn-in or validation seasons (as with `load_validation_data`), and `includes_other_seasons` otherwise (for example, development data from M2.2's `load_development_data`, which includes the selection holdout) (D-036).
 
 ## What a model sees (D-033)
 
@@ -66,7 +77,7 @@ one pseudo-count per outcome. It keeps every probability strictly positive (so l
 | `check_stateless_across_dates` | Forecasts depending on the order of earlier calls |
 | `check_cutoffs` | A cutoff other than the day before the match |
 
-`check_no_same_day_results` and `check_no_future_results` are separate, so the two leaks are told apart; `check_no_locked_results` checks both the presence and the content of final-test results; `check_no_file_access` blocks common file-reading routes (`open`, `pathlib`, pandas/pyarrow/NumPy readers, `load_development_data`, `pla.store.tables.read_table`) during `predict`. It is not a sandbox: names bound before the call, other readers, native code, subprocesses, network and environment access are not covered. The perturbation checks change only in-memory tables, so they cannot detect real file reads. Negative-control models that leak on purpose are caught by the corresponding checks. The checks are tests, not proofs: they detect leakage only through the routes they change. A model can pass them and still leak, for example through built-in knowledge of real results; code review remains necessary.
+`check_no_same_day_results` and `check_no_future_results` are separate, so the two leaks are told apart; `check_no_locked_results` checks both the presence and the content of final-test results; `check_no_file_access` blocks common file-reading routes (`open`, `pathlib`, pandas/pyarrow/NumPy readers, `load_development_data`, the M2.3 loader `load_validation_data`, the per-season manifest reader, `pla.store.tables.read_table`) during `predict`. It is not a sandbox: names bound before the call, other readers, native code, subprocesses, network and environment access are not covered. The perturbation checks change only in-memory tables, so they cannot detect real file reads. Negative-control models that leak on purpose are caught by the corresponding checks. The checks are tests, not proofs: they detect leakage only through the routes they change. A model can pass them and still leak, for example through built-in knowledge of real results; code review remains necessary.
 
 ## Run records (D-035)
 
@@ -92,7 +103,8 @@ pla runs verify
 pla runs compare RUN_A RUN_B
 ```
 
-- `pla run` refuses existing run ids, non-validation seasons (burn-in, holdout, final test) and a working tree with uncommitted source changes unless `--allow-dirty` is given; the dirty state (or unknown git state) is recorded. Changes under `experiments/` are not counted as dirty.
+- `pla run` and `pla runs compare` load burn-in and validation data only (`load_validation_data`, D-036); the per-season result files must have been published by `pla validate`.
+- `pla run` refuses existing run ids, non-validation seasons (burn-in, holdout, final test; checked before any data is read) and a working tree with uncommitted source changes unless `--allow-dirty` is given; the dirty state (or unknown git state) is recorded. Changes under `experiments/` are not counted as dirty.
 - `pla runs verify` checks every record (structure, canonical form, manifest hashes), every local forecast file against its recorded hash, leftover temporary files, and that the index matches the records. It exits 1 on any error; a missing local forecast file is a warning.
 - `pla runs compare` re-scores both runs from their forecast files through the M2.2 framework (the current data must have the recorded snapshot, the rebuilt scope the recorded hash, and the re-scored summary must equal the record) and prints paired differences A − B, overall and per season. Log loss is `not_comparable` if either run has infinite values (D-029); RPS, Brier and accuracy are diagnostics. No intervals until M2.4.
 

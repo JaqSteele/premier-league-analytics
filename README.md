@@ -18,7 +18,7 @@ A research project that estimates probabilities for English Premier League outco
 | Forecast metrics (M2.1) | 1X2 log loss (sole primary and model-selection metric), RPS, Brier score and accuracy (secondary), computed per match with strict input validation and arithmetic-mean aggregation; infinite log losses are counted, never hidden. Definitions: `docs/metrics.md` | `src/pla/evaluation/` |
 | Evaluation framework (M2.2) | Validates forecast tables, matches them one-to-one with an explicit scope of development matches, enforces the final-test lock and the point-in-time cutoff, scores them with the M2.1 metrics and compares two runs match by match; canonical data and configuration hashes for provenance. No models or forecasts yet. Definitions: `docs/evaluation.md` | `src/pla/evaluation/` |
 | Licence gate | A source disabled in `configs/sources.yaml` cannot be ingested | `src/pla/pipeline.py` |
-| Walk-forward experiments (M2.3) | Chronological driver forecasting each match date from strictly earlier results only, with a five-field target interface; uniform and historical base-rate baselines; shared leakage checks for every model; season roles (2010/11 burn-in, 2011/12 to 2020/21 validation, 2021/22 and 2022/23 selection holdout); atomic, verified run records and index. Definitions: `docs/experiments.md` | `src/pla/evaluation/walk_forward.py`, `src/pla/models/`, `src/pla/experiments/` |
+| Walk-forward experiments (M2.3) | Chronological driver forecasting each match date from strictly earlier results only, with a five-field target interface; uniform and historical base-rate baselines; shared leakage checks for every model; season roles (2010/11 burn-in, 2011/12 to 2020/21 validation, 2021/22 and 2022/23 selection holdout); atomic, verified run records and index; experiments read only burn-in and validation results, from per-season files published by `pla validate`, and never open selection-holdout or final-test results. Definitions: `docs/experiments.md` | `src/pla/evaluation/walk_forward.py`, `src/pla/models/`, `src/pla/experiments/` |
 | Command line | `pla ingest openfootball`, `pla validate openfootball`, `pla run`, `pla runs list / show / verify / compare` | `src/pla/cli.py`, `src/pla/experiments/commands.py` |
 | Tests | No provider data downloaded and no network requests made during tests. Match data in tests is synthetic; some tests also read the project's own configuration (`configs/team_aliases.csv`, `configs/date_overrides.csv`, `configs/competition.yaml`) and the 2019/20 date re-verification record in `docs/verification/` | `tests/` |
 
@@ -37,7 +37,7 @@ A research project that estimates probabilities for English Premier League outco
 
 ## Setup (Windows 11, PowerShell)
 
-> On Windows 11 (2026-12-08), all 765 tests passed in the project's uv environment (`.venv`), and `ruff check` / `ruff format --check` passed. On 2026-12-06, `pla ingest openfootball` (from the cached raw files) and `pla validate openfootball` also ran on Windows: 66 date overrides applied, no date errors or warnings.
+> On Windows 11 (2026-12-08), all 806 tests passed in the project's uv environment (`.venv`), and `ruff check` / `ruff format --check` passed. On 2026-12-06, `pla ingest openfootball` (from the cached raw files) and `pla validate openfootball` also ran on Windows: 66 date overrides applied, no date errors or warnings.
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) (one-time):
    `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`

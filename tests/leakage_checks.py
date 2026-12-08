@@ -42,6 +42,10 @@ from league_helpers import VALIDATION, league
 
 import pla.evaluation
 import pla.evaluation.data
+import pla.experiments
+import pla.experiments.commands
+import pla.experiments.data_access
+import pla.store.partitions
 import pla.store.tables
 from pla.evaluation import (
     TARGET_COLUMNS,
@@ -279,6 +283,12 @@ FILE_ROUTES: tuple[tuple[object, str], ...] = (
     (np, "fromfile"),
     (pla.evaluation, "load_development_data"),
     (pla.evaluation.data, "load_development_data"),
+    # The M2.3 experiment loader and the per-season manifest reader (D-036). Covered by name, so
+    # a call is detected even if it fails before reaching any of the readers above.
+    (pla.experiments, "load_validation_data"),
+    (pla.experiments.data_access, "load_validation_data"),
+    (pla.experiments.commands, "load_validation_data"),  # imported there by name
+    (pla.store.partitions, "read_manifest"),
     (pla.store.tables, "read_table"),
 )
 

@@ -69,6 +69,23 @@ def _refuse(seasons: list[str]) -> None:
         raise ScopeError(with_ids("seasons without a scoring role", other))
 
 
+def check_scorable_seasons(seasons: list[str]) -> None:
+    """Raise unless every requested season is a validation season (before any data is read)."""
+    _refuse(list(seasons))
+
+
+RESULTS_BURN_IN_AND_VALIDATION_ONLY = "burn_in_and_validation_only"
+RESULTS_INCLUDE_OTHER_SEASONS = "includes_other_seasons"
+
+
+def result_access(seasons: tuple[str, ...]) -> str:
+    """Label for the seasons whose results were available to a run (recorded in its manifest)."""
+    allowed = set(BURN_IN_SEASONS) | set(VALIDATION_SEASONS)
+    if set(seasons) <= allowed:
+        return RESULTS_BURN_IN_AND_VALIDATION_ONLY
+    return RESULTS_INCLUDE_OTHER_SEASONS
+
+
 def check_scorable(scope: EvaluationScope, data: DevelopmentData) -> None:
     """Raise unless every season and every match of the scope is a validation season/match."""
     if not isinstance(scope, EvaluationScope):

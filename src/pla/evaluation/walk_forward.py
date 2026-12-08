@@ -33,7 +33,7 @@ from pla.evaluation.evaluate import EvaluationResult, evaluate
 from pla.evaluation.forecasts import PROBABILITY_COLUMNS, ForecastTable, validate_forecast_table
 from pla.evaluation.history import history_before
 from pla.evaluation.metrics import validate_forecasts
-from pla.evaluation.periods import check_scorable
+from pla.evaluation.periods import check_scorable, result_access
 from pla.evaluation.provenance import RUN_ID_PATTERN, RunManifest, canonical_json, check_identifier
 from pla.evaluation.targets import make_targets
 
@@ -80,9 +80,17 @@ class WalkForwardRun:
         }
 
 
-def run_configuration(forecaster: object) -> dict:
-    """The configuration recorded (and hashed) in the run manifest."""
+def run_configuration(forecaster: object, data: DevelopmentData) -> dict:
+    """The configuration recorded (and hashed) in the run manifest.
+
+    `data` records which seasons' results were loaded and whether they were limited to burn-in
+    and validation (D-036), so runs on differently scoped data cannot be confused.
+    """
     return {
+        "data": {
+            "result_seasons": list(data.seasons),
+            "result_access": result_access(data.seasons),
+        },
         "model": forecaster.config(),
         "walk_forward": {
             "driver_version": DRIVER_VERSION,
@@ -92,13 +100,13 @@ def run_configuration(forecaster: object) -> dict:
     }
 
 
-def _model_identity(forecaster: object) -> tuple[str, str, dict]:
+def _model_identity(forecaster: object, data: DevelopmentData) -> tuple[str, str, dict]:
     for name in ("model_id", "model_version", "config", "predict"):
         if not hasattr(forecaster, name):
             raise TypeError(f"forecaster has no {name!r}; see pla.models.base.Forecaster")
     model_id = check_identifier(forecaster.model_id, "model_id", WalkForwardError)
     model_version = check_identifier(forecaster.model_version, "model_version", WalkForwardError)
-    config = run_configuration(forecaster)
+    config = run_configuration(forecaster, data)
     try:
         canonical_json(config)
     except ProvenanceError as exc:
@@ -126,7 +134,7 @@ def run_walk_forward(
     if scope.data_snapshot_sha256 != data.snapshot_sha256:
         raise WalkForwardError("the scope was built from different data (snapshot hashes differ)")
     check_scorable(scope, data)
-    model_id, model_version, config = _model_identity(forecaster)
+    model_id, model_version, config = _model_identity(forecaster, data)
 
     fixtures = data.matches().set_index("match_id").loc[list(scope.match_ids)]
     by_date: dict[dt.date, list[str]] = {}

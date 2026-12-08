@@ -103,6 +103,11 @@ def test_manifest_records_model_driver_and_git_state(data, scope):
     assert m.git_commit == commit and m.git_dirty is False
     assert m.data_snapshot_sha256 == data.snapshot_sha256
     assert m.config == {
+        # This synthetic league includes the 2021-22 holdout season's results (D-036 records it).
+        "data": {
+            "result_seasons": ["2010-11", "2011-12", "2012-13", "2021-22"],
+            "result_access": "includes_other_seasons",
+        },
         "model": {"alpha": 3, "prior": "uniform", "window": "all_history"},
         "walk_forward": {
             "driver_version": "1",
