@@ -2,7 +2,7 @@
 
 A research project that estimates probabilities for English Premier League outcomes and events, and evaluates how well calibrated those probabilities are. Whether they reveal persistent differences from betting-market prices is a hypothesis to be tested later, not an assumption or an objective.
 
-> **Status: M1 (data foundation) complete; M2 (evaluation harness) in progress: M2.1 forecast metrics, M2.2 evaluation framework and M2.3 walk-forward experiments implemented; baselines not yet run on real data.** All 80 M1-A spot checks confirmed (2026-12-06). A date defect affecting 66 matches in 2019/20 was found after M1-A and is corrected through documented overrides (see `docs/verification/2026-12-06_2019-20_date_defect.md`). No model results, predictions on real data or betting analysis exist yet.
+> **Status: M1 (data foundation) complete; M2 (evaluation harness) in progress: M2.1 forecast metrics, M2.2 evaluation framework and M2.3 walk-forward experiments implemented; the uniform and historical base-rate baselines have been run on real validation data, with their records committed under `experiments/`.** All 80 M1-A spot checks confirmed (2026-12-06). A date defect affecting 66 matches in 2019/20 was found after M1-A and is corrected through documented overrides (see `docs/verification/2026-12-06_2019-20_date_defect.md`). The uniform and base-rate runs are reference baselines evaluated on the 2011/12 to 2020/21 validation period only: they do not establish predictive value, generalisation to the unseen selection-holdout or final-test seasons, or betting profitability. Selection-holdout and final-test results have not been evaluated, and no betting analysis has been performed.
 
 ## Implemented
 
