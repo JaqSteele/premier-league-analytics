@@ -1,6 +1,6 @@
 # Internal data schema
 
-Every provider adapter outputs the same tables; nothing downstream reads a provider's own format. Implemented in M1: `team`, `team_alias`, `match`, `match_result` (`src/pla/schema/tables.py`). Planned: `team_match_stats`, `player_match_stats`, `odds_snapshot`, `prediction`.
+Every provider adapter outputs the same tables; nothing downstream reads a provider's own format. Implemented in M1: `team`, `team_alias`, `match`, `match_result` (`src/pla/schema/tables.py`). Planned: `team_match_stats`, `player_match_stats`, `odds_snapshot`. Forecasts for evaluation have a fixed format (below); storing them as a table comes with M2.3.
 
 | Table | One row per | Columns |
 | --- | --- | --- |
@@ -32,3 +32,7 @@ A wrong source value is corrected only through a committed override file, never 
 ## Validation (decision D-016)
 
 Impossible data stops ingestion (negative goals, a team playing itself, an unparseable date, half-time goals above full-time goals). Impossible calendars stop publication (decision D-022): a match outside the season window (1 August to 31 July unless `configs/competition.yaml` overrides it for that season), before the season's opening fixtures (the earliest match among the three lowest-numbered rounds), or after a team's own final-round match, or a team with two matches on one date. Unusual calendars are reported as warnings: long gaps not documented in `configs/competition.yaml`, consecutive-day matches, round labels without a number (those rows are left out of the round-based checks), and, as a secondary diagnostic, fixtures dated well before their round's usual place in the calendar. Everything else is measured and reported in `data/processed/validation_report.md`: matches and teams per season against `configs/competition.yaml`, missing fixtures, duplicate fixtures, matches without results, unresolved team names, missing half-time scores and kickoff times. Rows with unresolved team names are excluded from `data/processed/`. The unresolved names themselves are listed per season in both reports; the number of excluded rows is recorded as `excluded_unresolved_rows` in `data/processed/validation_report.json` (it is not printed in the Markdown report).
+
+## Forecasts for evaluation (decision D-026)
+
+A forecast table has exactly the columns `run_id`, `match_id`, `p_home`, `p_draw`, `p_away`, `information_cutoff_date`: one run, one row per match, probabilities in the order home win, draw, away win, and the last match date whose results the model was allowed to use (strictly before the match date, D-028). Match dates, seasons and teams come from `match`, never from the forecast. Each run is described by a run manifest with canonical configuration and data hashes (D-031). Validation, alignment, scoring and comparison rules: `docs/evaluation.md`.

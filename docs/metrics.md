@@ -88,3 +88,5 @@ Every public function validates its inputs; failures raise `EvaluationInputError
 | `EvaluationInputError` | Raised for every validation failure |
 
 The metric code converts its inputs to NumPy arrays; it does not load files or use pandas. Calibration diagnostics and DataFrame helpers are deferred to later stages.
+
+Validating forecast tables, matching them to matches and results, and comparing runs with these metrics: `docs/evaluation.md`.
