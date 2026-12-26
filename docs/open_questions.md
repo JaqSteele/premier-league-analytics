@@ -11,7 +11,7 @@
 | Q7 | Is a paid odds source (from $30/month) acceptable at M4? | Owner | M4 |
 | Q8 | Private or public repository first? | Owner | Resolved: public (D-013) |
 | Q9 | Which seasons form the final test set? | Owner + reviewers | Resolved: 2023/24 to 2025/26 (D-014) |
-| Q10 | How to set priors for promoted teams without licensed Championship data? | Reviewers | M3 |
+| Q10 | How to set priors for promoted teams without licensed Championship data? | Reviewers | Resolved for Elo 2026-12-26: a fixed starting offset, tuned on validation seasons (D-040, D-041). Open for the M3 goal models |
 | Q11 | Kickoff times come without a time zone (apparently UK local). Adopt Europe/London as stated zone, or leave `kickoff_utc` empty? | Owner | Empty for now (D-015) |
 | Q12 | Extend public-domain history before 2010/11 by parsing openfootball's text files (2000/01 onward)? | Owner | Optional M1b |
 | Q13 | Goalless matches have no half-time score in the source (408 matches, all 0-0 at full time). Fill half time as 0-0 with a "derived" flag, or leave null? | Owner + reviewers | Null for now; matters only if half-time features are used |

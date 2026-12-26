@@ -98,9 +98,9 @@ For each metric m: d_i = L_A,i − L_B,i; the mean difference is `mean_score(d)`
 
 Log loss is the only selection metric (D-001). RPS, Brier score and accuracy differences are always finite and are reported as diagnostics only. Nothing in a comparison ranks the runs or names a winner.
 
-## Uncertainty (deferred to M2.4, D-030)
+## Uncertainty (M2.4; method fixed by D-042, not yet implemented)
 
-No confidence intervals or bootstrap in M2.2. Resampling individual matches assumes they are independent, but matches in the same date batch share a model state and the same form shocks, team strength drifts within a season, and rescheduled fixtures cluster; such a bootstrap would tend to give intervals that are too narrow. Treating whole seasons as blocks gives too few blocks (13 development seasons). The right method (block length, stratification, or tests with autocorrelation-robust variance) depends on dependence that can only be measured in real forecast differences, so it is chosen at M2.4.
+No confidence intervals or bootstrap in M2.2. Resampling individual matches assumes they are independent, but matches in the same date batch share a model state and the same form shocks, team strength drifts within a season, and rescheduled fixtures cluster; such a bootstrap would tend to give intervals that are too narrow. Resampling whole seasons would leave too few blocks for a bootstrap. D-042 therefore uses a Student t interval on the ten validation-season mean differences, whose wider limits allow for the small number of seasons, with a block bootstrap within seasons as a sensitivity check. The method was fixed before any Elo result on real data, instead of being chosen from observed differences as D-030 had planned.
 
 ## Canonical hashes (scheme `pla-canonical-v1`)
 

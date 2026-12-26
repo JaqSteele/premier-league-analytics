@@ -47,7 +47,7 @@ A model implements `model_id`, `model_version`, `config()` and `predict(history,
 
 `match_date` is the date actually played, after any rescheduling, as everywhere in the dataset (D-021): a model knows the date the fixture took place, but nothing about its result.
 
-M2.3 models must be stateless and deterministic: `predict` depends only on the configuration, `history` and `targets`; no file reads, global or cached state, or randomness.
+Models must be stateless and deterministic (D-033, D-038): `predict` depends only on the configuration, `history` and `targets`; no file reads, global or cached state, or randomness.
 
 ## Baselines (D-034)
 
@@ -112,4 +112,4 @@ pla runs compare RUN_A RUN_B
 
 ## Deferred
 
-Elo and models that carry state between dates (M2.4, with an extension of the model contract); uncertainty intervals (M2.4, D-030); calibration; the holdout and final-test opening procedures (M3); bookmaker comparison (M4).
+Elo, which rebuilds its ratings from the history on every call so that the model contract is unchanged (M2.4, D-038 to D-041); uncertainty intervals and comparison records (M2.4, D-042, D-043); calibration; the holdout and final-test opening procedures (M3); bookmaker comparison (M4).

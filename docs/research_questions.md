@@ -11,7 +11,7 @@ The research objective is forecast quality and calibration. The market half of R
 | RQ3 | Can we model corner totals? | Log loss on O/U lines, count-model deviance |
 | RQ4 | Can we model player shots / shots on target? | Poisson / negative-binomial deviance |
 | RQ5 | Which pre-match features add information beyond team strength? | Change in log loss under ablation |
-| RQ6 | Does extra model complexity help? | Paired log-loss difference with bootstrap interval |
+| RQ6 | Does extra model complexity help? | Paired log-loss difference with an uncertainty interval (D-042) |
 | RQ7 | Are probabilities well calibrated? | Reliability curves, calibration slope and intercept |
 | RQ8 | Do model-vs-market gaps persist out of sample? | Closing-line value, log loss vs de-margined close |
 | RQ9 | Does any apparent edge survive costs and execution? | Return with intervals, drawdown, after margin and timing |
