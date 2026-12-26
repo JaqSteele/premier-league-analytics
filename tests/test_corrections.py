@@ -214,7 +214,8 @@ def test_block_error_stops_publication_until_overrides_fix_it(tmp_path, configs,
     assert (after.loc[changed, "match_date_source"].astype(str) == before.loc[changed, "match_date"]
             .astype(str)).all()  # fmt: skip
     unchanged = after.index.difference(changed)
-    cols = [c for c in before.columns if c != "match_date"]
+    # ingested_at_utc records when each ingest ran, so it may differ between the two.
+    cols = [c for c in before.columns if c not in ("match_date", "ingested_at_utc")]
     pd.testing.assert_frame_equal(
         after.loc[unchanged, cols].sort_index(), before.loc[unchanged, cols].sort_index()
     )
