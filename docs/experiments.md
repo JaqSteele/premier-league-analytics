@@ -2,7 +2,7 @@
 
 How models are run chronologically, what they may see, how leakage is checked, how runs are stored and how they are inspected. Code: `src/pla/evaluation/walk_forward.py`, `periods.py`, `targets.py`; `src/pla/models/`; `src/pla/experiments/`. Decisions: D-023, D-032 to D-050. Scoring and comparison use the M2.2 framework unchanged (`docs/evaluation.md`).
 
-M2.3 contains two baselines only. M2.4 adds Elo and uncertainty intervals. Running the baselines on real data is a separate, explicitly approved step.
+M2.3 contains two baselines only. M2.4 adds Elo and uncertainty intervals. Its results on the validation seasons, and the Elo configuration frozen for M3, are in `results/m2.4_davidson_elo.md`. Every run on real data is a separate, explicitly approved step.
 
 ## Season roles (D-032)
 
@@ -61,7 +61,7 @@ one pseudo-count per outcome. It keeps every probability strictly positive (so l
 
 ## Elo (D-038 to D-041, D-044, D-045, D-049)
 
-Code: `src/pla/models/elo.py`. Not yet run on real data.
+Code: `src/pla/models/elo.py`. Results: `results/m2.4_davidson_elo.md`.
 
 **`elo`** (version 1) has one configuration, `{"k", "c", "delta"}`, from the approved grid: K in {10, 20, 30, 40}, c in {0.5, 0.75, 1}, Δ in {0, −75}. The default is K = 20, c = 0.75, Δ = −75. For ratings r_h and r_a:
 
@@ -164,11 +164,11 @@ A score is the unweighted mean of the eligible seasons' log losses stored in the
 
 As with comparisons, the content hash is not a signature. `selections` is a reserved name, and ids are never reused.
 
-**Procedure for the real tuning runs (Stage D; needs separate approval).** Stop at the first failure.
+**Procedure for the real tuning runs.** Used for the M2.4 results; any repeat needs separate approval and new ids. Stop at the first failure.
 
 1. From one clean commit, run the 24 approved `elo` configurations, then `pla runs verify`.
 2. `pla runs select SELECTION_ID` with the 24 run ids. This re-scores every run before anything is saved.
-3. `pla runs recheck SELECTION_ID --selection`, as a separate process: it re-scores the 24 runs again and rebuilds the record. Review and commit the runs and the selection.
+3. `pla runs recheck SELECTION_ID --selection`, as a separate process: it re-scores the 24 runs again and rebuilds the record. The runs and the selection may be committed here or, as for M2.4, together with the later records, so that all name one source commit.
 4. `pla run --model elo-season-ahead --selection SELECTION_ID`, then `pla runs verify`, which must report no errors and no missing forecast files.
 5. `pla runs compare HEADLINE BASE --save COMPARISON_ID` and `pla runs recheck COMPARISON_ID`.
 
@@ -197,4 +197,4 @@ pla runs select SELECTION_ID RUN_ID...            the 24 elo runs, in any order
 
 ## Deferred
 
-Elo runs, tuning and comparisons on real data (M2.4, each needing separate approval); calibration; the holdout and final-test opening procedures (M3); bookmaker comparison (M4).
+Calibration; the holdout and final-test opening procedures (M3); bookmaker comparison (M4).
