@@ -8,6 +8,7 @@ forecast; they come from the processed `match` table.
 
 from __future__ import annotations
 
+import hashlib
 from collections import Counter
 from dataclasses import InitVar, dataclass, field
 
@@ -25,6 +26,8 @@ FORECAST_COLUMNS: tuple[str, ...] = (
     *PROBABILITY_COLUMNS,
     "information_cutoff_date",
 )
+
+CONTENT_HEADER = "pla.forecast.content/1"
 
 _TOKEN = object()
 
@@ -116,3 +119,23 @@ def validate_forecast_table(df: pd.DataFrame) -> ForecastTable:
         }
     )
     return ForecastTable(run_id=run_id, _frame=frame, _token=_TOKEN)
+
+
+def forecast_content_sha256(table: ForecastTable) -> str:
+    """SHA-256 of the forecasts themselves, leaving out the run id (decision D-045).
+
+    Two runs with identical forecasts have the same hash. Text: the line `pla.forecast.content/1`,
+    the column names, then one line per match sorted by match_id: match_id, the three
+    probabilities in Python's shortest exact form and the cutoff date. Fields are separated by
+    TAB and every line ends with LF.
+    """
+    if not isinstance(table, ForecastTable):
+        raise TypeError("table must be a ForecastTable (use validate_forecast_table)")
+    columns = [c for c in FORECAST_COLUMNS if c != "run_id"]
+    lines = [CONTENT_HEADER, "\t".join(columns)]
+    frame = table.frame().sort_values("match_id")
+    for match_id, home, draw, away, cutoff in frame[columns].itertuples(index=False, name=None):
+        # Adding 0.0 turns -0.0 into 0.0, which is the same probability.
+        probabilities = [repr(float(p) + 0.0) for p in (home, draw, away)]
+        lines.append("\t".join([match_id, *probabilities, cutoff.isoformat()]))
+    return hashlib.sha256(("\n".join(lines) + "\n").encode("utf-8")).hexdigest()

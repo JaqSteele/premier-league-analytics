@@ -4,7 +4,8 @@
 (the dirty state is then recorded), refuses run ids that already exist, and scores validation
 seasons only (D-032). Both commands load data with `load_validation_data`, which opens only
 burn-in and validation result files (D-036); nothing here opens selection-holdout or final-test
-results.
+results. `pla runs compare --save ID` also stores the comparison with its intervals (D-043), and
+`pla runs recheck ID` recalculates a stored one.
 """
 
 from __future__ import annotations
@@ -16,12 +17,24 @@ from pathlib import Path
 
 from pla import paths
 from pla.evaluation import (
+    Comparison,
     EvaluationInputError,
     build_scope,
     compare,
     run_walk_forward,
 )
 from pla.evaluation.periods import VALIDATION_SEASONS, check_scorable_seasons
+from pla.evaluation.uncertainty import (
+    CONDITION,
+    comparison_autocorrelation,
+    comparison_intervals,
+)
+from pla.experiments.comparisons import (
+    build_comparison,
+    recheck_comparison,
+    verify_comparisons,
+    write_comparison,
+)
 from pla.experiments.data_access import load_validation_data
 from pla.experiments.git_state import GitStateError, read_git_state
 from pla.experiments.store import (
@@ -71,6 +84,11 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
     p_cmp.add_argument("run_b")
     p_cmp.add_argument("--experiments-dir", default=str(DEFAULT_EXPERIMENTS_DIR))
     p_cmp.add_argument("--processed-dir", default=str(paths.PROCESSED))
+    p_cmp.add_argument("--save", metavar="ID", help="also store the comparison under a new id")
+    p_re = runs.add_parser("recheck", help="recalculate a stored comparison from its forecasts")
+    p_re.add_argument("comparison_id")
+    p_re.add_argument("--experiments-dir", default=str(DEFAULT_EXPERIMENTS_DIR))
+    p_re.add_argument("--processed-dir", default=str(paths.PROCESSED))
 
 
 def _number(value: object) -> str:
@@ -161,6 +179,7 @@ def _show(args: argparse.Namespace) -> int:
 
 def _verify(args: argparse.Namespace) -> int:
     report = verify(Path(args.experiments_dir))
+    report.errors += verify_comparisons(Path(args.experiments_dir)).errors
     for warning in report.warnings:
         print(f"warning: {warning}")
     for error in report.errors:
@@ -173,12 +192,19 @@ def _compare(args: argparse.Namespace) -> int:
     experiments_dir = Path(args.experiments_dir)
     check_run_id(args.run_a)
     check_run_id(args.run_b)
+    state = None
+    if args.save is not None:
+        check_run_id(args.save)
+        state = read_git_state(paths.REPO_ROOT)
+        if state.dirty:
+            shown = ", ".join(state.changed_paths[:5])
+            raise RunStoreError(f"uncommitted source changes ({shown}); commit them before saving")
     data = load_validation_data(Path(args.processed_dir))  # burn-in and validation only (D-036)
     comparison = compare(
         load_run_result(experiments_dir, args.run_a, data),
         load_run_result(experiments_dir, args.run_b, data),
     )
-    print(f"{args.run_a} - {args.run_b} (paired by match; no intervals until M2.4)")
+    print(f"{args.run_a} - {args.run_b} (paired by match)")
     for m in comparison.metrics:
         if m.status == "not_comparable":
             counts = ", ".join(f"{run}: {n}" for run, n in m.infinite_counts)
@@ -189,6 +215,48 @@ def _compare(args: argparse.Namespace) -> int:
             f"{m.metric} ({m.role}, {m.better_when} is better): "
             f"{_number(m.mean_difference)} [{seasons}]"
         )
+    _print_intervals(comparison)
+    if state is not None:
+        record = build_comparison(
+            experiments_dir,
+            args.save,
+            args.run_a,
+            args.run_b,
+            data,
+            git_commit=state.commit,
+            git_dirty=state.dirty,
+        )
+        print(f"Role: {record['role']}")
+        if record["conclusion"]:
+            print(f"Conclusion: {record['conclusion']['statement']}")
+            if record["conclusion"]["sensitivity_agrees"] is False:
+                print(f"Sensitivity check disagrees: {record['conclusion']['sensitivity_result']}")
+        print(f"Comparison: {write_comparison(record, experiments_dir)}")
+    return 0
+
+
+def _print_intervals(comparison: Comparison) -> None:
+    if {season for season, _ in comparison.metric("rps").by_season} != set(VALIDATION_SEASONS):
+        print("log-loss intervals: not available, they need all ten validation seasons")
+        return
+    intervals = comparison_intervals(comparison)
+    if intervals is None:
+        print("log-loss intervals: not comparable")
+        return
+    t, b = intervals.season_t, intervals.block_bootstrap
+    print(f"log-loss 95% intervals, {CONDITION}:")
+    print(f"  season t (primary): {t.lower:.6f} to {t.upper:.6f}")
+    print(f"  match-week bootstrap (sensitivity, seasons fixed): {b.lower:.6f} to {b.upper:.6f}")
+    lags = comparison_autocorrelation(comparison)
+    shown = ", ".join("-" if v.value is None else f"{v.value:.3f}" for v in lags)
+    print(f"  match-week autocorrelation, lags 1 to {len(lags)} (description only): {shown}")
+
+
+def _recheck(args: argparse.Namespace) -> int:
+    check_run_id(args.comparison_id)
+    data = load_validation_data(Path(args.processed_dir))  # burn-in and validation only (D-036)
+    recheck_comparison(Path(args.experiments_dir), args.comparison_id, data)
+    print(f"{args.comparison_id}: OK, every recalculated value agrees")
     return 0
 
 
@@ -197,7 +265,13 @@ def handle(args: argparse.Namespace) -> int:
     try:
         if args.command == "run":
             return _run(args)
-        handler = {"list": _list, "show": _show, "verify": _verify, "compare": _compare}
+        handler = {
+            "list": _list,
+            "show": _show,
+            "verify": _verify,
+            "compare": _compare,
+            "recheck": _recheck,
+        }
         return handler[args.runs_command](args)
     except _ERRORS as exc:
         print(f"Error: {exc}", file=sys.stderr)

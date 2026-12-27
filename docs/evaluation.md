@@ -2,7 +2,7 @@
 
 How 1X2 forecasts are checked, matched to matches and results, scored with the M2.1 metrics (`docs/metrics.md`) and compared. Code: `src/pla/evaluation/`. Decisions: D-001, D-002, D-014, D-015, D-024, D-026 to D-031.
 
-M2.2 itself contains no models and no forecasts. M2.3 adds the walk-forward driver, the baselines, the shared leakage checks, run storage and the `pla run` / `pla runs` commands (`docs/experiments.md`); uncertainty intervals come in M2.4.
+M2.2 itself contains no models and no forecasts. M2.3 adds the walk-forward driver, the baselines, the shared leakage checks, run storage and the `pla run` / `pla runs` commands (`docs/experiments.md`); uncertainty intervals were added in M2.4 (below).
 
 ## Workflow
 
@@ -96,11 +96,32 @@ For each metric m: d_i = L_A,i − L_B,i; the mean difference is `mean_score(d)`
 
 **Infinite log loss (D-029).** If either run has any infinite per-match log loss in the scope, the log-loss comparison has status `not_comparable`: the counts and match_ids for both runs are reported, and no per-match, per-season or overall difference is calculated, so no infinity is ever subtracted. A run with infinite log loss cannot be selected on log loss.
 
-Log loss is the only selection metric (D-001). RPS, Brier score and accuracy differences are always finite and are reported as diagnostics only. Nothing in a comparison ranks the runs or names a winner.
+Log loss is the only selection metric (D-001). RPS, Brier score and accuracy differences are always finite and are reported as diagnostics only. Nothing in `compare` ranks the runs or names a winner; the only conclusion is D-042's, for the primary M2.4 comparison (below).
 
-## Uncertainty (M2.4; method fixed by D-042, not yet implemented)
+## Uncertainty (M2.4, D-042 and D-046)
 
 No confidence intervals or bootstrap in M2.2. Resampling individual matches assumes they are independent, but matches in the same date batch share a model state and the same form shocks, team strength drifts within a season, and rescheduled fixtures cluster; such a bootstrap would tend to give intervals that are too narrow. Resampling whole seasons would leave too few blocks for a bootstrap. D-042 therefore uses a Student t interval on the ten validation-season mean differences, whose wider limits allow for the small number of seasons, with a block bootstrap within seasons as a sensitivity check. The interval assumes approximately independent seasons, which ten seasons are too few to check; if they are positively dependent it is too narrow (D-046). The method was fixed before any Elo result on real data, instead of being chosen from observed differences as D-030 had planned.
+
+`comparison_intervals(comparison)` (`src/pla/evaluation/uncertainty.py`) returns both intervals for the log-loss difference. They need all ten validation seasons and no others. If log loss is `not_comparable` (D-029) there are no intervals. RPS, Brier score and accuracy have none: they are diagnostics.
+
+| | Season t interval (primary) | Block bootstrap (sensitivity) |
+| --- | --- | --- |
+| Calculation | m ∓ t·s/√10, with m and s the mean and sample standard deviation (divisor 9) of the ten season mean differences and t = 2.262157 | 10,000 resamples of blocks of 4 consecutive match weeks within each season; 2.5% and 97.5% percentiles |
+| Uncertainty covered | All variation between seasons, including match noise | Variation between match weeks, with the ten seasons taken as fixed |
+| Left out | Dependence between seasons | Variation between seasons, dependence between seasons, and dependence longer than about a block |
+
+Both estimate the unweighted mean of the ten season means. With 380 matches in every season this equals the overall mean difference. The two answer different questions, so they can disagree; the t interval decides the conclusion (`classify`), and a disagreement is reported. If all ten season means are equal the t interval is a single point, which is a consequence of the formula and not a sign of certainty.
+
+**Autocorrelation (descriptive only, D-048).** `week_autocorrelation` describes how similar neighbouring match weeks' differences are. No interval, conclusion or selection reads it.
+
+- Order: the mean difference of each match week, by date, within each season (the same weeks as the bootstrap).
+- Centring: each season's own unweighted mean of its week values is removed.
+- Lag k (1 to 8, twice the block length): pairs a match week with the k-th next one of the same season, however long the gap. Pairs never cross seasons or wrap.
+- Value: the sum of the products of those pairs over the ten seasons, divided by the sum of squares of all the centred values, so it lies between −1 and 1. It is undefined (null) if a lag has no pairs or if no season varies beyond rounding error (about 1e-12 of its size).
+
+Its limits: removing season means pulls it slightly below zero (by about 1 / number of weeks) even for independent weeks; weeks count equally however many matches they have; it says nothing about dependence between seasons; and small values do not show independence.
+
+**Limits of the intervals.** 95% is nominal. In simulations the t interval's coverage falls to about 90% if neighbouring seasons are correlated at 0.2 and to about 76% at 0.5, and ten seasons are too few to detect this. Simulation results and their status: `docs/verification/2026-12-26_m2.4_interval_simulations.md`. Saved comparison records: `docs/experiments.md`.
 
 ## Canonical hashes (scheme `pla-canonical-v1`)
 
@@ -137,4 +158,4 @@ An infinite mean log loss is written as the string `"+inf"`; NaN and −∞ are 
 
 ## Deferred
 
-Uncertainty intervals (M2.4); calibration; physical separation of final-test results and the holdout and final-test opening procedures (M3). The walk-forward driver, baselines, leakage checks, run storage and Q15 were completed in M2.3 (`docs/experiments.md`, D-032).
+Calibration; physical separation of final-test results and the holdout and final-test opening procedures (M3). The walk-forward driver, baselines, leakage checks, run storage and Q15 were completed in M2.3 (`docs/experiments.md`, D-032).

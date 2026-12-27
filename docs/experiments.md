@@ -1,6 +1,6 @@
 # Walk-forward experiments (M2.3)
 
-How models are run chronologically, what they may see, how leakage is checked, how runs are stored and how they are inspected. Code: `src/pla/evaluation/walk_forward.py`, `periods.py`, `targets.py`; `src/pla/models/`; `src/pla/experiments/`. Decisions: D-023, D-032 to D-037. Scoring and comparison use the M2.2 framework unchanged (`docs/evaluation.md`).
+How models are run chronologically, what they may see, how leakage is checked, how runs are stored and how they are inspected. Code: `src/pla/evaluation/walk_forward.py`, `periods.py`, `targets.py`; `src/pla/models/`; `src/pla/experiments/`. Decisions: D-023, D-032 to D-048. Scoring and comparison use the M2.2 framework unchanged (`docs/evaluation.md`).
 
 M2.3 contains two baselines only. Elo and other models, and uncertainty intervals, come in M2.4. Running the baselines on real data is a separate, explicitly approved step.
 
@@ -93,6 +93,28 @@ experiments/index.csv                             committed: one row per run
 
 Integrity: a run is written into a temporary directory and renamed into place in one step; the index is written to a temporary file and moved into place. An existing run_id is refused, and nothing deletes or overwrites a run. A store with an invalid record refuses new runs and index rebuilds until it is fixed. Failed runs write nothing.
 
+## Comparison records (D-043)
+
+```
+experiments/comparisons/<comparison_id>.json      committed: one saved comparison, canonical JSON
+```
+
+A record (format `pla.comparison.record/1`) holds aggregates only, for run A minus run B on every match of the ten validation seasons:
+
+| Field | Contents |
+| --- | --- |
+| `record_format`, `comparison_id`, `created_at_utc`, `git_commit`, `git_dirty`, `environment` | Identity, and when and with what it was made |
+| `role` | `primary` (`elo-season-ahead` minus `base-rate`), `secondary` (`elo-season-ahead` minus `uniform`) or `context` (anything else); set from the models, never chosen |
+| `difference`, `run_a`, `run_b` | Direction, and for each run: id, model and version, configuration hash, git state, `record_sha256` (of `run.json`), `forecasts_sha256` (of the file) and `forecast_content_sha256` (of the forecasts without the run id, D-045) |
+| `scope`, `data_snapshot_sha256`, `metrics_version` | Seasons, matches per season, total, scope hash; data; metric definitions |
+| `metrics` | For each metric: role, better direction, status, mean difference overall and per season, and any infinite log losses |
+| `intervals` | Estimand, status, and for each method its fixed settings, the variation it covers, its assumptions and its result |
+| `autocorrelation` | Descriptive only (D-048): its definition, and for each lag the number of pairs and the value. Nothing else in the record depends on it |
+| `conclusion` | Primary comparison only: result, sensitivity result, whether they agree, and the statement with D-046's condition. Otherwise null |
+| `content_sha256` | Hash of the rest of the record |
+
+Integrity is checked at three levels. Reading a record recalculates everything that follows from the record itself, including the t interval and the conclusion. `pla runs verify` also checks that the differences and hashes follow from the committed run records. `pla runs recheck` recalculates everything, bootstrap included, from the local forecast files and validation data. The content hash detects accidental changes; it is not a signature, so a deliberate change to the bootstrap limits or the autocorrelation is found only by `recheck` or in Git. Comparison ids follow the run-id rules and are never reused. Runs and comparisons have separate id lists, so one of each may share a name; `comparisons` is a reserved name that no run can use.
+
 ## Command line
 
 ```
@@ -100,16 +122,18 @@ pla run --model {uniform,base-rate} --run-id ID [--seasons 2011-12:2020-21] [--c
 pla runs list
 pla runs show RUN_ID
 pla runs verify
-pla runs compare RUN_A RUN_B
+pla runs compare RUN_A RUN_B [--save COMPARISON_ID]
+pla runs recheck COMPARISON_ID
 ```
 
 - `pla run` and `pla runs compare` load burn-in and validation data only (`load_validation_data`, D-036); the per-season result files must have been published by `pla validate`.
 - `pla run` refuses existing run ids, non-validation seasons (burn-in, holdout, final test; checked before any data is read) and a working tree with uncommitted source changes unless `--allow-dirty` is given; the dirty state (or unknown git state) is recorded. Changes under `experiments/` are not counted as dirty.
-- `pla runs verify` checks every record (structure, canonical form, manifest hashes), every local forecast file against its recorded hash, leftover temporary files, and that the index matches the records. It exits 1 on any error; a missing local forecast file is a warning.
-- `pla runs compare` re-scores both runs from their forecast files through the M2.2 framework (the current data must have the recorded snapshot, the rebuilt scope the recorded hash, and the re-scored summary must equal the record) and prints paired differences A − B, overall and per season. Log loss is `not_comparable` if either run has infinite values (D-029); RPS, Brier and accuracy are diagnostics. No intervals until M2.4.
+- `pla runs verify` checks every record (structure, canonical form, manifest hashes), every local forecast file against its recorded hash, leftover temporary files, that the index matches the records, and every saved comparison against the run records. It exits 1 on any error; a missing local forecast file is a warning.
+- `pla runs compare` re-scores both runs from their forecast files through the M2.2 framework (the current data must have the recorded snapshot, the rebuilt scope the recorded hash, and the re-scored summary must equal the record) and prints paired differences A − B, overall and per season. Log loss is `not_comparable` if either run has infinite values (D-029); RPS, Brier and accuracy are diagnostics. If both runs cover all ten validation seasons, it also prints the log-loss intervals (D-042) and the descriptive autocorrelation (D-048). `--save` stores the comparison; it needs a clean working tree, as `pla run` does, with no override.
+- `pla runs recheck` recalculates a saved comparison and fails if any value differs by more than 1e-12.
 
 `--processed-dir` and `--experiments-dir` default to `data/processed/` and `experiments/`.
 
 ## Deferred
 
-Elo, which rebuilds its ratings from the history on every call so that the model contract is unchanged (M2.4, D-038 to D-041); uncertainty intervals and comparison records (M2.4, D-042, D-043); calibration; the holdout and final-test opening procedures (M3); bookmaker comparison (M4).
+Elo, which rebuilds its ratings from the history on every call so that the model contract is unchanged (M2.4, D-038 to D-041); the season-ahead selection record (M2.4, D-045); calibration; the holdout and final-test opening procedures (M3); bookmaker comparison (M4).

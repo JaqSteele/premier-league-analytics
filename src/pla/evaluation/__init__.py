@@ -2,7 +2,7 @@
 
 The metric functions (`metrics.py`, `outcomes.py`) convert their inputs to NumPy arrays; they
 never load files or use pandas. The framework (`data.py`, `forecasts.py`, `alignment.py`,
-`history.py`, `evaluate.py`, `compare.py`, `provenance.py`) validates forecasts against
+`history.py`, `evaluate.py`, `compare.py`, `uncertainty.py`, `provenance.py`) validates forecasts against
 development data and scores them with those metrics. See docs/evaluation.md.
 """
 
@@ -30,7 +30,12 @@ from pla.evaluation.errors import (
     WalkForwardError,
 )
 from pla.evaluation.evaluate import EvaluationResult, evaluate
-from pla.evaluation.forecasts import FORECAST_COLUMNS, ForecastTable, validate_forecast_table
+from pla.evaluation.forecasts import (
+    FORECAST_COLUMNS,
+    ForecastTable,
+    forecast_content_sha256,
+    validate_forecast_table,
+)
 from pla.evaluation.history import History, history_before
 from pla.evaluation.metrics import (
     METRICS_VERSION,
@@ -60,6 +65,18 @@ from pla.evaluation.provenance import (
     scope_sha256,
 )
 from pla.evaluation.targets import TARGET_COLUMNS, Targets, make_targets
+from pla.evaluation.uncertainty import (
+    BlockBootstrapInterval,
+    ComparisonIntervals,
+    LagAutocorrelation,
+    SeasonTInterval,
+    block_bootstrap_interval,
+    classify,
+    comparison_autocorrelation,
+    comparison_intervals,
+    season_t_interval,
+    week_autocorrelation,
+)
 from pla.evaluation.walk_forward import WalkForwardRun, run_walk_forward
 
 __all__ = [
@@ -78,8 +95,10 @@ __all__ = [
     "VALIDATION_SEASONS",
     "AlignedForecasts",
     "AlignmentError",
+    "BlockBootstrapInterval",
     "Comparison",
     "ComparisonError",
+    "ComparisonIntervals",
     "DataContractError",
     "DevelopmentData",
     "EvaluationInputError",
@@ -90,10 +109,12 @@ __all__ = [
     "ForecastTable",
     "History",
     "HoldoutLockError",
+    "LagAutocorrelation",
     "MetricComparison",
     "ProvenanceError",
     "RunManifest",
     "ScopeError",
+    "SeasonTInterval",
     "Targets",
     "TemporalIntegrityError",
     "WalkForwardError",
@@ -101,15 +122,20 @@ __all__ = [
     "accuracy_per_match",
     "align",
     "as_outcome_index",
+    "block_bootstrap_interval",
     "brier_per_match",
     "build_scope",
     "canonical_json",
     "check_scorable",
+    "classify",
     "compare",
+    "comparison_autocorrelation",
+    "comparison_intervals",
     "config_sha256",
     "data_snapshot_sha256",
     "development_data_from_frames",
     "evaluate",
+    "forecast_content_sha256",
     "history_before",
     "load_development_data",
     "log_loss_per_match",
@@ -121,6 +147,8 @@ __all__ = [
     "scope_sha256",
     "score_summary",
     "season_role",
+    "season_t_interval",
     "validate_forecast_table",
     "validate_forecasts",
+    "week_autocorrelation",
 ]
