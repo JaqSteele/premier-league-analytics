@@ -5,6 +5,7 @@ their season-ahead runs, made through the same functions as real runs would be.
 """
 
 import json
+import math
 import shutil
 from pathlib import Path
 
@@ -26,6 +27,7 @@ from stage_c_helpers import (
 
 from pla import cli, paths
 from pla.evaluation import VALIDATION_SEASONS, compare
+from pla.evaluation.data import _development_results
 from pla.evaluation.uncertainty import comparison_autocorrelation, comparison_intervals
 from pla.experiments import (
     GitState,
@@ -360,7 +362,7 @@ def test_driver_and_access_are_compared_with_the_runs(store, key):
 # --- Tampering with the evidence ---
 
 
-def forge_score(store, run_id, factor=0.9):
+def forge_score(store, run_id, data, factor=0.9):
     """Lower a run's stored log losses consistently: overall, every season, and the index."""
     path = store / run_id / "run.json"
     stored = load_json(path)
@@ -371,13 +373,38 @@ def forge_score(store, run_id, factor=0.9):
     rebuild_index(store)
 
 
-def forge_forecasts(store, run_id):
-    """Alter one stored forecast and recalculate the file's hash in the run record."""
+def mean_log_loss(frame, data, season):
+    """One season's mean log loss, worked out here without the project's scoring code."""
+    goals = _development_results(data).set_index("match_id")
+    seasons = data.matches().set_index("match_id")["season"]
+    losses = []
+    for row in frame.itertuples():
+        if seasons[row.match_id] == season:
+            home, away = goals.loc[row.match_id, ["home_goals", "away_goals"]]
+            p = row.p_home if home > away else row.p_away if home < away else row.p_draw
+            losses.append(-math.log(p))
+    return math.fsum(losses) / len(losses)
+
+
+def forge_forecasts(store, run_id, data):
+    """Alter one stored forecast and recalculate the file's hash in the run record.
+
+    P(home) and P(away) are exchanged for a match that was not drawn, so the probability of the
+    actual outcome changes. On a draw the scores would stay the same (see test_diagnostics.py).
+    """
     path = store / run_id / FORECASTS
-    frame = pd.read_parquet(path)
-    frame.loc[0, ["p_home", "p_away"]] = frame.loc[0, ["p_away", "p_home"]].tolist()
-    frame.to_parquet(path, index=False)
+    before = pd.read_parquet(path)
+    goals = _development_results(data).set_index("match_id").loc[before["match_id"]]
+    decisive = (goals["home_goals"] != goals["away_goals"]).to_numpy()
+    row = (before["p_home"] - before["p_away"]).abs()[decisive].idxmax()
+    after = before.copy()
+    after.loc[row, ["p_home", "p_away"]] = before.loc[row, ["p_away", "p_home"]].tolist()
+    after.to_parquet(path, index=False)
     stored = load_json(store / run_id / "run.json")
+    season = data.matches().set_index("match_id").loc[before.loc[row, "match_id"], "season"]
+    recorded = stored["evaluation"]["by_season"][season]["log_loss"]
+    assert recorded == pytest.approx(mean_log_loss(before, data, season), abs=1e-12)
+    assert abs(mean_log_loss(after, data, season) - recorded) > 1e-3  # far above rounding
     stored["artifacts"]["forecasts"]["sha256"] = sha256(path.read_bytes())
     save_json(store / run_id / "run.json", stored)
     rebuild_index(store)
@@ -385,7 +412,7 @@ def forge_forecasts(store, run_id):
 
 @pytest.mark.parametrize("forge", [forge_score, forge_forecasts])
 def test_an_altered_run_with_new_hashes_cannot_be_used(store, data, forge, monkeypatch):
-    forge(store, "poi-02")
+    forge(store, "poi-02", data)
     assert verify(store).ok  # the altered record is consistent in itself
     with pytest.raises(RunStoreError, match="poi-02: re-scored evaluation differs"):
         build(store, data, "poisson", name="sel-2")
@@ -625,7 +652,7 @@ def test_the_whole_procedure_on_the_command_line(command, store):
 
 
 @EACH_FAMILY
-def test_a_season_ahead_run_needs_a_verified_selection(command, store, model_id, tmp_path):
+def test_a_season_ahead_run_needs_a_verified_selection(command, store, data, model_id, tmp_path):
     def attempt(*args):
         before = run_ids(store)
         code, _, err = command(
@@ -650,7 +677,7 @@ def test_a_season_ahead_run_needs_a_verified_selection(command, store, model_id,
     assert "different data snapshot or scope" in attempt(
         "--selection", name, "--seasons", "2011-12:2012-13"
     )
-    forge_score(store, IDS[model_id][2])
+    forge_score(store, IDS[model_id][2], data)
     assert "record_sha256 differs from the run record" in attempt("--selection", name)
     save_json(
         store / "selections" / f"{name}.json", record | {"content_sha256": "0" * 64}, rehash=False

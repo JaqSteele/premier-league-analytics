@@ -150,6 +150,14 @@ experiments/index.csv                             committed: one row per run
 
 Integrity: a run is written into a temporary directory and renamed into place in one step; the index is written to a temporary file and moved into place. An existing run_id is refused, and nothing deletes or overwrites a run. A store with an invalid record refuses new runs and index rebuilds until it is fixed. Failed runs write nothing.
 
+### What hashes, re-scoring and replay establish
+
+- **File hash.** A forecast file that was changed without updating its recorded hash is detected.
+- **Re-scoring** (`load_run_result`) shows that the stored evaluation summaries agree with metrics recalculated from the stored forecasts. It does not show that every individual forecast is the original one. Some changes keep the metrics: exchanging P(home) and P(away) of a drawn match changes neither log loss, RPS, Brier score nor accuracy, apart from rounding. Re-scoring cannot be relied on to find such a change.
+- **Selection** uses log loss, so a change that keeps the relevant log losses can also pass the re-scoring of the 24 grid runs. Such a change does not alter which configuration is chosen.
+- **Exact replay** (goals models, D-063) compares individual probabilities, but only for the date that is replayed. It says nothing about the run's other dates.
+- **Limit.** Hashes tie files and records together. They do not authenticate them: someone able to alter forecasts and recalculate the recorded hashes can evade some of the structural and metric checks. Protection against deliberate, coordinated alteration is not claimed.
+
 ## Comparison records (D-043)
 
 ```
@@ -212,7 +220,7 @@ A score is the unweighted mean of the eligible seasons' log losses stored in the
 
 1. Reading a record recalculates every choice from its list of runs.
 2. `pla runs verify` also checks each listed run's hashes, parameters, losses, scope, snapshot and commit against the stored runs and local forecasts. For every `elo-season-ahead` run it checks that the exact selection it names exists, matches the named hash and verifies; that the schedule, scope, snapshot, metrics version, driver settings and result access agree; and, if the files are available, that the forecasts equal the chosen runs' exactly.
-3. `pla runs select` and `pla runs recheck ID --selection` also recalculate the scores of all 24 runs from their forecasts and the validation data (`load_run_result`), and require the complete evaluation to equal the stored one. A selection cannot be made from a wrong stored score. Level 2 alone would not notice a run record whose scores were altered consistently.
+3. `pla runs select` and `pla runs recheck ID --selection` also recalculate the scores of all 24 runs from their forecasts and the validation data (`load_run_result`), and require the complete evaluation to equal the stored one. A selection cannot be made from stored scores that disagree with the stored forecasts. This does not prove that every forecast is unaltered (see "What hashes, re-scoring and replay establish"). Level 2 alone would not notice a run record whose scores were altered consistently.
 
 As with comparisons, the content hash is not a signature. `selections` is a reserved name, and ids are never reused.
 
@@ -235,7 +243,7 @@ Exactly equal scores go to the smaller σ, then the longer half-life, then δ = 
 experiments/diagnostics/<run_id>/artifacts/<date>.json    git-ignored: one replayed forecast date
 ```
 
-`pla runs diagnose RUN_ID DATE` re-scores the stored run, rebuilds the history and targets of that date, fits them with the function behind the models' own `predict`, and compares the probabilities with the stored ones. They must be equal as 64-bit floating-point numbers. If they are not, or the fit fails, the command stops with the stage (`fit`, `probabilities` or `reproduction`), the reason and the size of the largest difference, and saves nothing.
+`pla runs diagnose RUN_ID DATE` re-scores the stored run, rebuilds the history and targets of that date, fits them with the function behind the models' own `predict`, and compares the probabilities with the stored ones. They must be equal as 64-bit floating-point numbers. If they are not, or the fit fails, the command stops with the stage (`fit`, `probabilities` or `reproduction`), the reason and the size of the largest difference, and saves nothing. A successful replay covers that date only.
 
 A saved record (format `pla.goals.diagnostics/1`) holds the identity of the run (record, forecast, configuration, data and scope hashes); the targets with stored probabilities, rates and the bound on omitted probability; the history's counts, weights and effective size; the teams, first appearances and returns apart; strengths, intercept and home advantage; the solver's iterations, objective and each acceptance value beside its limit; and ρ with its status and interval (null for Poisson).
 

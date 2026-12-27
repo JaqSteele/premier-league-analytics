@@ -20,11 +20,19 @@ from stage_c_helpers import (
 )
 
 from pla import cli
-from pla.evaluation import development_data_from_frames
+from pla.evaluation import (
+    align,
+    build_scope,
+    development_data_from_frames,
+    evaluate,
+    validate_forecast_table,
+)
+from pla.evaluation.data import _development_results
 from pla.experiments import (
     ReplayError,
     RunStoreError,
     build_diagnostics,
+    load_run_result,
     load_validation_data,
     read_diagnostics,
     rebuild_index,
@@ -37,6 +45,7 @@ from pla.experiments import (
 from pla.experiments import commands as commands_module
 from pla.experiments import diagnostics as module
 from pla.experiments.records import sha256
+from pla.experiments.store import manifest_from_record
 from pla.models import create_model
 from pla.models.goals import PoissonForecaster
 from pla.models.goals_core import ConvergenceError, ProbabilityError
@@ -267,19 +276,98 @@ def test_only_goals_models_known_dates_and_matching_data(store, data, day):
         build_diagnostics(store, "poisson-1", day, other)
 
 
-def test_altered_forecasts_are_refused_before_any_fit(store, data, day, monkeypatch):
-    monkeypatch.setattr(module, "fit_for", lambda *a: pytest.fail("fitted"))
+def mean_log_loss(frame, data, season):
+    """One season's mean log loss, worked out here without the project's scoring code."""
+    goals = _development_results(data).set_index("match_id")
+    seasons = data.matches().set_index("match_id")["season"]
+    losses = []
+    for row in frame.itertuples():
+        if seasons[row.match_id] == season:
+            home, away = goals.loc[row.match_id, ["home_goals", "away_goals"]]
+            p = row.p_home if home > away else row.p_away if home < away else row.p_draw
+            losses.append(-math.log(p))
+    return math.fsum(losses) / len(losses)
+
+
+def swap_home_and_away(store, data, *, drawn):
+    """Exchange P(home) and P(away) of one stored `poisson-1` forecast: the most lopsided one
+    among the drawn matches, or among the others. Returns its row, and the table before and
+    after. On a draw the exchange keeps every metric; otherwise the probability of the actual
+    outcome changes."""
     path = store / "poisson-1" / FORECASTS
-    frame = pd.read_parquet(path)
-    frame.loc[0, ["p_home", "p_away"]] = frame.loc[0, ["p_away", "p_home"]].tolist()
-    frame.to_parquet(path, index=False)
+    before = pd.read_parquet(path)
+    goals = _development_results(data).set_index("match_id").loc[before["match_id"]]
+    is_draw = (goals["home_goals"] == goals["away_goals"]).to_numpy()
+    gap = (before["p_home"] - before["p_away"]).abs()
+    row = gap[is_draw == drawn].idxmax()
+    after = before.copy()
+    after.loc[row, ["p_home", "p_away"]] = before.loc[row, ["p_away", "p_home"]].tolist()
+    assert gap[row] > 0.1
+    after.to_parquet(path, index=False)
+    return row, before, after
+
+
+def test_altered_forecasts_are_refused_before_any_fit(store, data, day, monkeypatch):
+    fits = []
+    monkeypatch.setattr(module, "fit_for", lambda *args: fits.append(args))
+    row, before, after = swap_home_and_away(store, data, drawn=False)
+    path = store / "poisson-1" / FORECASTS
     with pytest.raises(RunStoreError, match="does not match"):
         build_diagnostics(store, "poisson-1", day, data)
     stored = load_json(store / "poisson-1" / "run.json")
     stored["artifacts"]["forecasts"]["sha256"] = sha256(path.read_bytes())
     save_json(store / "poisson-1" / "run.json", stored)
+    # The swap changes a season's mean log loss by far more than rounding. Re-scoring compares
+    # exactly; 1e-12 is the tolerance used elsewhere for records.
+    season = data.matches().set_index("match_id").loc[before.loc[row, "match_id"], "season"]
+    recorded = stored["evaluation"]["by_season"][season]["log_loss"]
+    assert recorded == pytest.approx(mean_log_loss(before, data, season), abs=1e-12)
+    assert abs(mean_log_loss(after, data, season) - recorded) > 1e-3
     with pytest.raises(RunStoreError, match="re-scored evaluation differs"):
         build_diagnostics(store, "poisson-1", day, data)
+    assert fits == []
+
+
+def test_a_swap_on_a_drawn_match_keeps_the_scores_but_not_the_replay(store, data):
+    """Stated limit: re-scoring compares summaries, so it cannot be relied on to find every
+    altered forecast. Exact replay finds this one, on the altered date only."""
+    file = store / "poisson-1" / "run.json"
+    stored = load_json(file)
+    row, _, after = swap_home_and_away(store, data, drawn=True)
+
+    # Every metric, overall and by season, is the same up to rounding.
+    evaluation = stored["evaluation"]
+    scope = build_scope(data, evaluation["scope"]["seasons"])
+    manifest = manifest_from_record(evaluation["manifest"])
+    altered = evaluate(
+        align(validate_forecast_table(after), scope, data), data, manifest=manifest
+    ).to_record()
+    summaries = [(altered["overall"], evaluation["overall"])]
+    summaries += [(altered["by_season"][s], evaluation["by_season"][s]) for s in SEASONS]
+    for new, old in summaries:
+        for metric in ("log_loss", "rps", "brier", "accuracy"):
+            assert new[metric] == pytest.approx(old[metric], abs=1e-12)
+
+    # Someone who also recalculates the record leaves nothing for hashes or re-scoring to find.
+    # Storing the recalculated summaries keeps last-digit rounding out of this test.
+    stored["evaluation"] = altered
+    stored["artifacts"]["forecasts"]["sha256"] = sha256(
+        (store / "poisson-1" / FORECASTS).read_bytes()
+    )
+    save_json(file, stored)
+    rebuild_index(store)
+    assert verify(store).ok
+    load_run_result(store, "poisson-1", data)
+
+    match = after.loc[row, "match_id"]
+    altered_day = data.matches().set_index("match_id").loc[match, "match_date"]
+    with pytest.raises(ReplayError) as caught:
+        build_diagnostics(store, "poisson-1", altered_day, data)
+    assert caught.value.failure["stage"] == "reproduction"
+    assert "1 of 2 forecasts differ" in caught.value.failure["reason"]
+    # Another date of the same altered run is still reproduced: a replay checks one date.
+    other_day = next(d for d in all_days(data) if d != altered_day)
+    build_diagnostics(store, "poisson-1", other_day, data)
 
 
 # --- Records ---
