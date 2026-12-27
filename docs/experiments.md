@@ -1,8 +1,8 @@
 # Walk-forward experiments (M2.3)
 
-How models are run chronologically, what they may see, how leakage is checked, how runs are stored and how they are inspected. Code: `src/pla/evaluation/walk_forward.py`, `periods.py`, `targets.py`; `src/pla/models/`; `src/pla/experiments/`. Decisions: D-023, D-032 to D-050. Scoring and comparison use the M2.2 framework unchanged (`docs/evaluation.md`).
+How models are run chronologically, what they may see, how leakage is checked, how runs are stored and how they are inspected. Code: `src/pla/evaluation/walk_forward.py`, `periods.py`, `targets.py`; `src/pla/models/`; `src/pla/experiments/`. Decisions: D-023, D-032 to D-060. Scoring and comparison use the M2.2 framework unchanged (`docs/evaluation.md`).
 
-M2.3 contains two baselines only. M2.4 adds Elo and uncertainty intervals. Its results on the validation seasons, and the Elo configuration frozen for M3, are in `results/m2.4_davidson_elo.md`. Every run on real data is a separate, explicitly approved step.
+M2.3 contains two baselines only. M2.4 adds Elo and uncertainty intervals. Its results on the validation seasons, and the Elo configuration frozen for M3, are in `results/m2.4_davidson_elo.md`. M3 adds two goals models; so far they have been run on invented data only. Every run on real data is a separate, explicitly approved step.
 
 ## Season roles (D-032)
 
@@ -77,6 +77,41 @@ Code: `src/pla/models/elo.py`. Results: `results/m2.4_davidson_elo.md`.
 
 **`elo-season-ahead`** (version 1) is configured by a schedule with one approved configuration for each of the ten validation seasons; 2011-12 must have the default. It uses only the entry of the target's season, for the whole replay, so its forecasts equal those of the matching `elo` run exactly. Its configuration can also name the selection record the schedule came from (id and content hash). That is provenance only and never affects a forecast.
 
+## Goals models (D-051 to D-056)
+
+Code: `src/pla/models/goals.py` (configuration, teams, models) and `goals_core.py` (mathematics). **No goals model has been fitted to real data.** Where the design came from: `docs/verification/2026-12-27_m3_stage_a_design.md`.
+
+**`poisson`** (version 1). For home team i and away team j, log λ = b + h + a_i − d_j and log μ = b + a_j − d_i. For each date D the parameters minimise
+
+Σ w (λ − x log λ + μ − y log μ) + (κ/2) [Σ (a_i − m_i)² + Σ (d_i − m_i)²], w = 0.5^((D − date played)/H), κ = 1/σ²
+
+over all earlier results. b and h are not penalised. The objective is a sum, so shrinkage weakens as weighted matches accumulate. The two rates give the 1X2 probabilities of independent Poisson goals.
+
+**`dixon-coles-2s`** (version 1) uses the same rates, then estimates ρ with those rates held fixed. ρ moves probability c = ρλμe^(−λ−μ) between 0-0, 0-1, 1-0 and 1-1: both wins gain c and the draw loses 2c. This is a simplified plug-in estimator. It is **not** the jointly fitted Dixon-Coles model, and neither consistency nor equivalence to it is claimed. ρ must keep all four factors non-negative for every ordered pair of teams in the history or the targets. If no 0-0, 0-1, 1-0 or 1-1 has been seen, ρ = 0.
+
+**Configuration:** `{"half_life_days", "sigma", "delta"}`, with H in {180, 365, 730, 1460}, σ in {0.10, 0.15, 0.22}, δ in {0, 0.10}; default 365, 0.15, 0.10. The recorded configuration adds the fixed settings (weight reference, offset rule, solver and ρ rule versions, omitted mass, rate range).
+
+**New teams.** m = −δ in a team's first season after an absence of at least a season, otherwise 0; nobody is new in the first season. Every team of the history stays in the fit, and a returning team's old matches keep their weights. Two accepted limitations: the offset ends abruptly when the next season starts, and a returning team among a date's targets slightly changes that date's other forecasts. The order of the targets and further fixtures between known teams change nothing.
+
+**Failures stop the run.** There is no fallback, clipping or rescaling: no home or no away goals in the history, a gap in the seasons, a fit or ρ search that does not meet its rule (D-053, D-054), a target rate outside [1e-6, 50], or probabilities that are not finite, positive, at most 1 and summing to 1 within 1e-12.
+
+**From rates to probabilities (D-055).**
+
+1. *Mathematics:* sums over all scores, plus the ρ correction.
+2. *Direct values:* the same sums in floating point. They are intermediate: rounding can take an almost certain win about 1e-14 above 1. They must be finite and positive and sum to 1 within 1e-12.
+3. *Stable complement:* if the two smaller values total less than 1e-6, they are kept and the largest becomes 1 minus their sum. The 1e-6 is a fixed numerical constant, not a tuning parameter. None of the forecasts for the invented leagues used in the checks reaches this rule.
+4. *Final validation:* every value finite, positive and at most 1, and the sum within 1e-12 of 1. Exactly 1 is allowed while the others are positive.
+
+The upper limit is not applied in step 2, because the values above 1 there are exactly the ones step 3 replaces. Nothing is clipped or rescaled.
+
+**Diagnostics.** `fit_goals(history, targets, parameters, estimate_rho=...)` is a pure function that returns an immutable `GoalsFit`: strengths, target rates, solver diagnostics, and ρ with its interval, status and slope. Forecasts are calculated from that object only, and the models keep nothing. A later replay command can therefore call the same function and describe exactly the fit behind a stored forecast.
+
+**Over/under 2.5.** `under_over_25(lam, mu)` in `goals_core.py` gives both probabilities. At fixed rates ρ does not change them. Below a total rate of 1 P(over) is calculated directly and P(under) is its complement; from 1 upwards it is the other way round. For total rates below about 1e-5, P(under) is exactly 1 while P(over) stays positive. The Stage C forecast format must therefore store both probabilities, and neither may be reconstructed only as 1 minus the other (D-058).
+
+**Reference values.** `tests/references/goals_references.json` holds 27 whole fits, 40 ρ problems and 120 probability cases, made with SciPy 1.17.1 and mpmath 1.4.1 by `scripts/goals_references.py`. `goals_extreme_references.json` adds 265 outcome and 14 over/under cases at lopsided and very small rates, from the same script. Neither library is a project dependency.
+
+**Left for Stage C:** season-ahead goals models with version 2 selection records, comparison roles (D-057), diagnostics replay, over/under records and calibration (D-058). The holdout procedure (D-060) is a design only, and its opening record is a procedural safeguard, not an irreversible security boundary.
+
 ## Leakage: structure and checks
 
 **Enforced by structure** (the code makes these impossible through the public interfaces): final-test results never enter `DevelopmentData`; `History` holds only matches dated before D; `Targets` has exactly the five pre-match fields; the driver chooses the dates, history, targets and cutoff; `align` re-checks every cutoff. Season roles are enforced by the M2.3 driver, run storage and commands, not by M2.2's general `evaluate`.
@@ -91,12 +126,13 @@ Code: `src/pla/models/elo.py`. Results: `results/m2.4_davidson_elo.md`.
 | `check_no_locked_results` | Final-test results accepted, or forecasts depending on the presence or content of final-test results |
 | `check_inputs_are_restricted` | Targets with other fields; history containing same-day, later, target or final-test matches |
 | `check_no_future_membership` | Forecasts on a season's first date depending on which teams appear later in it |
+| `check_no_future_calendar` | Forecasts up to date X changing when every later match, played or scheduled, is removed (D-059) |
 | `check_no_file_access` | Attempts to read files through the common routes patched during `predict` (not a complete sandbox; see below) |
 | `check_deterministic` | Different forecasts from repeated runs or a reused instance |
 | `check_stateless_across_dates` | Forecasts depending on the order of earlier calls |
 | `check_cutoffs` | A cutoff other than the day before the match |
 
-`check_no_same_day_results` and `check_no_future_results` are separate, so the two leaks are told apart; `check_no_locked_results` checks both the presence and the content of final-test results; `check_no_file_access` blocks common file-reading routes (`open`, `pathlib`, pandas/pyarrow/NumPy readers, `load_development_data`, the M2.3 loader `load_validation_data`, the per-season manifest reader, `pla.store.tables.read_table`) during `predict`. It is not a sandbox: names bound before the call, other readers, native code, subprocesses, network and environment access are not covered. The perturbation checks change only in-memory tables, so they cannot detect real file reads. Negative-control models that leak on purpose are caught by the corresponding checks. The checks are tests, not proofs: they detect leakage only through the routes they change. A model can pass them and still leak, for example through built-in knowledge of real results; code review remains necessary.
+`check_no_same_day_results` and `check_no_future_results` are separate, so the two leaks are told apart; `check_no_future_calendar` is the only check that detects a model using just the dates or number of later matches, for example weights measured from a later date; `check_no_locked_results` checks both the presence and the content of final-test results; `check_no_file_access` blocks common file-reading routes (`open`, `pathlib`, pandas/pyarrow/NumPy readers, `load_development_data`, the M2.3 loader `load_validation_data`, the per-season manifest reader, `pla.store.tables.read_table`) during `predict`. It is not a sandbox: names bound before the call, other readers, native code, subprocesses, network and environment access are not covered. The perturbation checks change only in-memory tables, so they cannot detect real file reads. Negative-control models that leak on purpose are caught by the corresponding checks. The checks are tests, not proofs: they detect leakage only through the routes they change. A model can pass them and still leak, for example through built-in knowledge of real results; code review remains necessary.
 
 ## Run records (D-035)
 
@@ -175,7 +211,8 @@ As with comparisons, the content hash is not a signature. `selections` is a rese
 ## Command line
 
 ```
-pla run --model {uniform,base-rate,elo,elo-season-ahead} --run-id ID [--seasons 2011-12:2020-21]
+pla run --model {uniform,base-rate,elo,elo-season-ahead,poisson,dixon-coles-2s} --run-id ID
+        [--seasons 2011-12:2020-21]
         [--config FILE | --selection SELECTION_ID] [--allow-dirty]
 pla runs list
 pla runs show RUN_ID

@@ -2,7 +2,7 @@
 
 A research project that estimates probabilities for English Premier League outcomes and events, and evaluates how well calibrated those probabilities are. Whether they reveal persistent differences from betting-market prices is a hypothesis to be tested later, not an assumption or an objective.
 
-> **Status: M1 (data foundation) complete; M2 (evaluation harness, baselines and Elo) complete; M3 (goal models) not started. On the 2011/12 to 2020/21 validation seasons, a Davidson Elo model whose configuration for each season was chosen from earlier seasons only had a lower log loss (0.979) than the historical base rate (1.067) and the uniform forecast (1.099): see [the M2.4 report](results/m2.4_davidson_elo.md).** All 80 M1-A spot checks confirmed (2026-12-06). A date defect affecting 66 matches in 2019/20 was found after M1-A and is corrected through documented overrides (see `docs/verification/2026-12-06_2019-20_date_defect.md`). This is validation evidence only: it does not establish generalisation to the unseen selection-holdout or final-test seasons, calibration, or betting profitability, and both reference baselines ignore which teams are playing. Selection-holdout and final-test results have not been evaluated, and no betting analysis has been performed.
+> **Status: M1 (data foundation) complete; M2 (evaluation harness, baselines and Elo) complete; M3 (goals models) in progress: independent Poisson and two-stage Dixon-Coles models are implemented and tested on invented data only, and have not been fitted to real results. On the 2011/12 to 2020/21 validation seasons, a Davidson Elo model whose configuration for each season was chosen from earlier seasons only had a lower log loss (0.979) than the historical base rate (1.067) and the uniform forecast (1.099): see [the M2.4 report](results/m2.4_davidson_elo.md).** All 80 M1-A spot checks confirmed (2026-12-06). A date defect affecting 66 matches in 2019/20 was found after M1-A and is corrected through documented overrides (see `docs/verification/2026-12-06_2019-20_date_defect.md`). This is validation evidence only: it does not establish generalisation to the unseen selection-holdout or final-test seasons, calibration, or betting profitability, and both reference baselines ignore which teams are playing. Selection-holdout and final-test results have not been evaluated, and no betting analysis has been performed.
 
 ## Implemented
 
@@ -20,6 +20,7 @@ A research project that estimates probabilities for English Premier League outco
 | Licence gate | A source disabled in `configs/sources.yaml` cannot be ingested | `src/pla/pipeline.py` |
 | Walk-forward experiments (M2.3) | Chronological driver forecasting each match date from strictly earlier results only, with a five-field target interface; uniform and historical base-rate baselines; shared leakage checks for every model; season roles (2010/11 burn-in, 2011/12 to 2020/21 validation, 2021/22 and 2022/23 selection holdout); atomic, verified run records and index; experiments read only burn-in and validation results, from per-season files published by `pla validate`, and never open selection-holdout or final-test results. Definitions: `docs/experiments.md` | `src/pla/evaluation/walk_forward.py`, `src/pla/models/`, `src/pla/experiments/` |
 | Elo (M2.4) | Davidson Elo with home advantage and draws from the historical base rates, season regression and promoted-team rules; a season-ahead version whose configuration for each season is chosen from earlier seasons only; saved, verifiable selection records. Results: `results/m2.4_davidson_elo.md`. Definitions: `docs/experiments.md` | `src/pla/models/elo.py`, `src/pla/experiments/selections.py`, `scripts/elo_benchmark.py` |
+| Goals models (M3, in progress) | Time-weighted, penalised Poisson model of goals, and a simplified two-stage Dixon-Coles version (not the joint fit), with a specialised NumPy solver that stops on any numerical failure. Checked against SciPy and 50-digit reference values; no real-data results yet. Definitions: `docs/experiments.md` | `src/pla/models/goals.py`, `src/pla/models/goals_core.py`, `scripts/goals_references.py`, `scripts/goals_benchmark.py` |
 | Uncertainty intervals (M2.4) | For paired log-loss differences over the ten validation seasons: a season-level Student t interval (primary) and a match-week block bootstrap (sensitivity check), with saved, verifiable comparison records and simulated coverage checks. Definitions: `docs/evaluation.md`, `docs/experiments.md` | `src/pla/evaluation/uncertainty.py`, `src/pla/experiments/comparisons.py`, `scripts/interval_simulations.py` |
 | Command line | `pla ingest openfootball`, `pla validate openfootball`, `pla run`, `pla runs list / show / verify / compare / recheck / select` | `src/pla/cli.py`, `src/pla/experiments/commands.py` |
 | Tests | No provider data downloaded and no network requests made during tests. Match data in tests is synthetic; some tests also read the project's own configuration (`configs/team_aliases.csv`, `configs/date_overrides.csv`, `configs/competition.yaml`) and the 2019/20 date re-verification record in `docs/verification/` | `tests/` |
@@ -29,7 +30,7 @@ A research project that estimates probabilities for English Premier League outco
 | Milestone | What | Status |
 | --- | --- | --- |
 | M2 | Walk-forward evaluation harness; uniform and base-rate baselines (M2.3); Elo baseline and uncertainty intervals (M2.4) | Done |
-| M3 | Poisson and Dixon-Coles goal models for 1X2 and Over/Under 2.5 | Not started |
+| M3 | Poisson and two-stage Dixon-Coles goals models for 1X2 and Over/Under 2.5 | In progress: models implemented, no real-data runs |
 | M4 | Licensed odds ingestion, de-margining, closing-line value | Not started |
 | M5 | Machine-learning comparison against the best statistical model | Not started |
 | M6 | Corners | Not started |
@@ -39,7 +40,7 @@ A research project that estimates probabilities for English Premier League outco
 
 ## Setup (Windows 11, PowerShell)
 
-> On Windows 11 (2026-12-27), all 1109 tests passed in the project's uv environment (`.venv`), and `ruff check` / `ruff format --check` passed. On 2026-12-06, `pla ingest openfootball` (from the cached raw files) and `pla validate openfootball` also ran on Windows: 66 date overrides applied, no date errors or warnings.
+> On Windows 11 (2026-12-27), all 1854 tests passed in the project's uv environment (`.venv`), and `ruff check` / `ruff format --check` passed. On 2026-12-06, `pla ingest openfootball` (from the cached raw files) and `pla validate openfootball` also ran on Windows: 66 date overrides applied, no date errors or warnings.
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) (one-time):
    `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`

@@ -61,7 +61,14 @@ def tiny_data(outcomes, target_date=date(2012, 1, 10)):
 
 
 def test_registry():
-    assert sorted(MODELS) == ["base-rate", "elo", "elo-season-ahead", "uniform"]
+    assert sorted(MODELS) == [
+        "base-rate",
+        "dixon-coles-2s",
+        "elo",
+        "elo-season-ahead",
+        "poisson",
+        "uniform",
+    ]
     for name in MODELS:
         model = create_model(name, SCHEDULE_CONFIG if name == "elo-season-ahead" else None)
         assert isinstance(model, Forecaster)

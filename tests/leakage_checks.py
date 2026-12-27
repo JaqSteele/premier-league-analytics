@@ -296,6 +296,37 @@ def check_no_future_membership(model_factory: ModelFactory) -> None:
     _compare(before, after, targets, "the teams appearing later in the season changed")
 
 
+def check_no_future_calendar(model_factory: ModelFactory) -> None:
+    """Forecasts up to date X must not change when every later match disappears (D-059).
+
+    The later matches include played ones, scheduled ones and final-test fixtures; all of them
+    and their results are removed. The other checks change later results or teams but keep later
+    dates and the number of later matches, so they miss a model that uses only those (for
+    example weights measured from a later date).
+    """
+    matches, results, _ = league()
+    split = _split_date(matches)
+    validation = matches["season"].isin(VALIDATION)
+    later = matches["match_date"] > split
+    scheduled = list(matches.loc[validation & later, "match_id"])[-3:]
+    matches.loc[matches["match_id"].isin(scheduled), "status"] = "scheduled"
+    results = results[~results["match_id"].isin(scheduled)].reset_index(drop=True)
+    targets = list(matches.loc[validation & ~later, "match_id"])
+
+    shorter = matches[~later].reset_index(drop=True)
+    kept = results[results["match_id"].isin(shorter["match_id"])].reset_index(drop=True)
+    played_later = set(results["match_id"]) - set(kept["match_id"])
+    if len(scheduled) != 3 or not played_later or not later[~validation].any():
+        _fail("the calendar check needs later played, scheduled and other-season matches")
+    if set(matches.loc[~later, "match_id"]) != set(shorter["match_id"]) or not set(targets) <= set(
+        kept["match_id"]
+    ):
+        _fail("the calendar perturbation did not remove exactly the later matches")
+    before = forecasts_of(model_factory, matches, results, match_ids=targets)
+    after = forecasts_of(model_factory, shorter, kept, match_ids=targets)
+    _compare(before, after, targets, f"every match after {split} was removed from the calendar")
+
+
 # Common file-reading entry points, patched only for the duration of each predict call.
 FILE_ROUTES: tuple[tuple[object, str], ...] = (
     (builtins, "open"),
@@ -413,6 +444,7 @@ ALL_CHECKS = (
     check_no_locked_results,
     check_inputs_are_restricted,
     check_no_future_membership,
+    check_no_future_calendar,
     check_no_file_access,
     check_deterministic,
     check_stateless_across_dates,
