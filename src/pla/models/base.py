@@ -10,7 +10,7 @@ It returns an array of shape (len(targets), 3): probabilities for home win, draw
 one row per target in `targets.frame()` order. The driver, not the model, decides the order,
 the history and the information cutoff.
 
-Contract for M2.3 models: `predict` depends only on the model's configuration, `history` and
+Contract (D-033, D-038): `predict` depends only on the model's configuration, `history` and
 `targets`. It must not read files or global state, keep state between calls, or use randomness;
 models are stateless and deterministic. The shared leakage checks (tests/leakage_checks.py) test
 parts of this contract; they detect some kinds of leakage but cannot prove its absence.

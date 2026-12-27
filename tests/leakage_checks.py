@@ -38,7 +38,7 @@ from unittest import mock
 import numpy as np
 import pandas as pd
 import pyarrow.parquet
-from league_helpers import VALIDATION, league
+from league_helpers import VALIDATION, changing_league, league
 
 import pla.evaluation
 import pla.evaluation.data
@@ -62,6 +62,14 @@ CREATED = "2026-12-08T00:00:00+00:00"
 WORLD: dict = {}
 
 ModelFactory = Callable[[], object]
+
+# A schedule for `elo-season-ahead` with different neighbouring configurations.
+SCHEDULE_CONFIG = {
+    "schedule": {
+        season: {"k": (20, 40, 10)[i % 3], "c": (0.75, 0.5, 1.0)[i % 3], "delta": (-75, 0)[i % 2]}
+        for i, season in enumerate(pla.evaluation.VALIDATION_SEASONS)
+    }
+}
 
 
 def _fail(message: str) -> None:
@@ -263,6 +271,31 @@ def check_inputs_are_restricted(model_factory: ModelFactory) -> None:
             _fail("history contains final-test matches")
 
 
+def check_no_future_membership(model_factory: ModelFactory) -> None:
+    """Forecasts on a season's first date must not depend on which teams appear after it.
+
+    In the changing league, t3 and t4 first play a day after the season starts. From then on
+    they are replaced by two teams never seen before; every earlier match is unchanged.
+    """
+    matches, results, _ = changing_league()
+    season = matches["season"] == VALIDATION[1]
+    first = matches.loc[season, "match_date"].min()
+    later = season & (matches["match_date"] > first)
+    changed = matches.copy()
+    sides = ["home_team_id", "away_team_id"]
+    changed.loc[later, sides] = changed.loc[later, sides].replace({"t3": "new3", "t4": "new4"})
+    targets = list(matches.loc[season & (matches["match_date"] == first), "match_id"])
+    playing = set(matches.loc[season & (matches["match_date"] == first), sides].to_numpy().ravel())
+    before_season = set(matches.loc[matches["season"] == VALIDATION[0], sides].to_numpy().ravel())
+    if not targets or playing & {"t3", "t4"} or not {"t3", "t4"} <= before_season:
+        _fail("the membership check needs teams that first play after the season starts")
+    if changed.loc[~later].equals(matches.loc[~later]) is False or changed.equals(matches):
+        _fail("the membership perturbation did not change exactly the later matches")
+    before = forecasts_of(model_factory, matches, results, match_ids=targets)
+    after = forecasts_of(model_factory, changed, results, match_ids=targets)
+    _compare(before, after, targets, "the teams appearing later in the season changed")
+
+
 # Common file-reading entry points, patched only for the duration of each predict call.
 FILE_ROUTES: tuple[tuple[object, str], ...] = (
     (builtins, "open"),
@@ -379,6 +412,7 @@ ALL_CHECKS = (
     check_no_target_outcome_access,
     check_no_locked_results,
     check_inputs_are_restricted,
+    check_no_future_membership,
     check_no_file_access,
     check_deterministic,
     check_stateless_across_dates,

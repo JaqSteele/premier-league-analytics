@@ -1,4 +1,4 @@
-"""Forecasting models for the walk-forward driver (M2.3: baselines only, decision D-034)."""
+"""Forecasting models for the walk-forward driver: the baselines (D-034) and Elo (D-039)."""
 
 from __future__ import annotations
 
@@ -6,11 +6,14 @@ from collections.abc import Callable
 
 from pla.models.base import Forecaster, ModelConfigError
 from pla.models.base_rate import BaseRateForecaster
+from pla.models.elo import EloForecaster, SeasonAheadEloForecaster
 from pla.models.uniform import UniformForecaster
 
 MODELS: dict[str, Callable[[dict | None], Forecaster]] = {
     UniformForecaster.model_id: UniformForecaster.from_config,
     BaseRateForecaster.model_id: BaseRateForecaster.from_config,
+    EloForecaster.model_id: EloForecaster.from_config,
+    SeasonAheadEloForecaster.model_id: SeasonAheadEloForecaster.from_config,
 }
 
 
@@ -24,8 +27,10 @@ def create_model(model_id: str, config: dict | None = None) -> Forecaster:
 __all__ = [
     "MODELS",
     "BaseRateForecaster",
+    "EloForecaster",
     "Forecaster",
     "ModelConfigError",
+    "SeasonAheadEloForecaster",
     "UniformForecaster",
     "create_model",
 ]

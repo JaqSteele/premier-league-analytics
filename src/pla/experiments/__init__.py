@@ -1,5 +1,5 @@
-"""Persistent experiment runs and saved comparisons: records, index, verification and git state
-(D-031, D-035, D-043)."""
+"""Persistent experiment runs, saved comparisons and Elo selections: records, index,
+verification and git state (D-031, D-035, D-043, D-045)."""
 
 from pla.experiments.comparisons import (
     COMPARISON_FORMAT,
@@ -12,6 +12,17 @@ from pla.experiments.comparisons import (
 )
 from pla.experiments.data_access import EXPERIMENT_SEASONS, load_validation_data
 from pla.experiments.git_state import GitState, GitStateError, read_git_state
+from pla.experiments.selections import (
+    SELECTION_FORMAT,
+    build_selection,
+    check_season_ahead_run,
+    read_selection,
+    recheck_selection,
+    schedule_config,
+    selection_ids,
+    verify_selections,
+    write_selection,
+)
 from pla.experiments.store import (
     DEFAULT_EXPERIMENTS_DIR,
     INDEX_COLUMNS,
@@ -34,12 +45,15 @@ __all__ = [
     "EXPERIMENT_SEASONS",
     "INDEX_COLUMNS",
     "RECORD_FORMAT",
+    "SELECTION_FORMAT",
     "GitState",
     "GitStateError",
     "RunStoreError",
     "VerifyReport",
     "build_comparison",
+    "build_selection",
     "check_run_id",
+    "check_season_ahead_run",
     "comparison_ids",
     "load_run_result",
     "load_validation_data",
@@ -47,11 +61,17 @@ __all__ = [
     "read_git_state",
     "read_index",
     "read_record",
+    "read_selection",
     "rebuild_index",
     "recheck_comparison",
+    "recheck_selection",
     "run_ids",
+    "schedule_config",
+    "selection_ids",
     "verify",
     "verify_comparisons",
+    "verify_selections",
     "write_comparison",
     "write_run",
+    "write_selection",
 ]

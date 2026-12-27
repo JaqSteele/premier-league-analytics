@@ -1,8 +1,8 @@
 # Walk-forward experiments (M2.3)
 
-How models are run chronologically, what they may see, how leakage is checked, how runs are stored and how they are inspected. Code: `src/pla/evaluation/walk_forward.py`, `periods.py`, `targets.py`; `src/pla/models/`; `src/pla/experiments/`. Decisions: D-023, D-032 to D-048. Scoring and comparison use the M2.2 framework unchanged (`docs/evaluation.md`).
+How models are run chronologically, what they may see, how leakage is checked, how runs are stored and how they are inspected. Code: `src/pla/evaluation/walk_forward.py`, `periods.py`, `targets.py`; `src/pla/models/`; `src/pla/experiments/`. Decisions: D-023, D-032 to D-050. Scoring and comparison use the M2.2 framework unchanged (`docs/evaluation.md`).
 
-M2.3 contains two baselines only. Elo and other models, and uncertainty intervals, come in M2.4. Running the baselines on real data is a separate, explicitly approved step.
+M2.3 contains two baselines only. M2.4 adds Elo and uncertainty intervals. Running the baselines on real data is a separate, explicitly approved step.
 
 ## Season roles (D-032)
 
@@ -59,11 +59,29 @@ p_k = (n_k + α/3) / (N + α), α = 3,
 
 one pseudo-count per outcome. It keeps every probability strictly positive (so log loss cannot be infinite) and pulls estimates towards uniform when the history is small; with an empty history the forecast is exactly uniform. α is fixed by D-034 and is not a tuning parameter: any other configuration is rejected. Every match on a date gets the same probabilities. Known limitation: a pooled rate adapts slowly to changes such as the fall in home advantage in the 2020-21 season played without crowds.
 
+## Elo (D-038 to D-041, D-044, D-045, D-049)
+
+Code: `src/pla/models/elo.py`. Not yet run on real data.
+
+**`elo`** (version 1) has one configuration, `{"k", "c", "delta"}`, from the approved grid: K in {10, 20, 30, 40}, c in {0.5, 0.75, 1}, Δ in {0, −75}. The default is K = 20, c = 0.75, Δ = −75. For ratings r_h and r_a:
+
+- θ = (r_h − r_a)·ln(10)/400 + η, and P(home) : P(draw) : P(away) = e^(θ/2) : ν : e^(−θ/2);
+- η = ln(p_H/p_A) and ν = p_D/√(p_H·p_A), from the smoothed base rates (D-034) of all results before the date;
+- E = P(home) + P(draw)/2; the home team gains K(S − E) and the away team loses it, with S = 1, ½ or 0.
+
+**Replay.** Every `predict` call rebuilds the ratings from the first match in the history, date by date: all of a date's forecasts first, then its updates. A match without a result changes no rating but shows that its teams belong to the season.
+
+**New season.** On the first date of a season, a team from the previous season starts at 1500 + c·(r − m), with r its final rating and m the mean final rating of *all* that season's teams, relegated ones included. Any other team starts at 1500 + Δ, including one that returns after a season away. Starting ratings depend only on the previous season, so ratings before a date are identical, bit for bit, however much history follows. A missing season, seasons out of order, two seasons on one date or a team playing twice on one date stops the run.
+
+**Link to the base rate.** With K = 0 and Δ = 0 the forecasts equal the base-rate baseline for any c. K = 0 is available to tests only.
+
+**`elo-season-ahead`** (version 1) is configured by a schedule with one approved configuration for each of the ten validation seasons; 2011-12 must have the default. It uses only the entry of the target's season, for the whole replay, so its forecasts equal those of the matching `elo` run exactly. Its configuration can also name the selection record the schedule came from (id and content hash). That is provenance only and never affects a forecast.
+
 ## Leakage: structure and checks
 
 **Enforced by structure** (the code makes these impossible through the public interfaces): final-test results never enter `DevelopmentData`; `History` holds only matches dated before D; `Targets` has exactly the five pre-match fields; the driver chooses the dates, history, targets and cutoff; `align` re-checks every cutoff. Season roles are enforced by the M2.3 driver, run storage and commands, not by M2.2's general `evaluate`.
 
-**Detected by tests** (`tests/leakage_checks.py`, run for every registered model by `tests/test_model_leakage.py`, on synthetic data through the real driver):
+**Detected by tests** (`tests/leakage_checks.py`, run for every registered model by `tests/test_model_leakage.py`, on synthetic data through the real driver, with fixed teams and with promotion, relegation and returning teams):
 
 | Check | Detects |
 | --- | --- |
@@ -72,6 +90,7 @@ one pseudo-count per outcome. It keeps every probability strictly positive (so l
 | `check_no_target_outcome_access` | A forecast changing when only its own match's result changes |
 | `check_no_locked_results` | Final-test results accepted, or forecasts depending on the presence or content of final-test results |
 | `check_inputs_are_restricted` | Targets with other fields; history containing same-day, later, target or final-test matches |
+| `check_no_future_membership` | Forecasts on a season's first date depending on which teams appear later in it |
 | `check_no_file_access` | Attempts to read files through the common routes patched during `predict` (not a complete sandbox; see below) |
 | `check_deterministic` | Different forecasts from repeated runs or a reused instance |
 | `check_stateless_across_dates` | Forecasts depending on the order of earlier calls |
@@ -115,25 +134,67 @@ A record (format `pla.comparison.record/1`) holds aggregates only, for run A min
 
 Integrity is checked at three levels. Reading a record recalculates everything that follows from the record itself, including the t interval and the conclusion. `pla runs verify` also checks that the differences and hashes follow from the committed run records. `pla runs recheck` recalculates everything, bootstrap included, from the local forecast files and validation data. The content hash detects accidental changes; it is not a signature, so a deliberate change to the bootstrap limits or the autocorrelation is found only by `recheck` or in Git. Comparison ids follow the run-id rules and are never reused. Runs and comparisons have separate id lists, so one of each may share a name; `comparisons` is a reserved name that no run can use.
 
+## Selection records (D-041, D-045, D-050)
+
+```
+experiments/selections/<selection_id>.json        committed: one selection, canonical JSON
+```
+
+A record (format `pla.selection.record/1`) is made from exactly 24 stored `elo` runs, one per approved configuration, all from one clean commit with the same scope, data snapshot and metric version:
+
+| Field | Contents |
+| --- | --- |
+| `record_format`, `selection_id`, `created_at_utc`, `git_commit`, `git_dirty`, `environment` | Identity, and when and with what it was made |
+| `rule` | The selection rule in words, fixed |
+| `runs_git_commit`, `scope`, `data_snapshot_sha256`, `metrics_version` | What the 24 runs have in common |
+| `runs` | In tie-breaking order, for each run: id, parameters, model version, configuration, record, forecast-file and forecast-content hashes, and the log loss of each validation season |
+| `season_ahead` | For each validation season: the eligible earlier seasons, all 24 scores, the lowest, any tied runs, the chosen run and parameters, and which of K, c and Δ are at an edge of the grid. 2011-12 has basis `default` and no evidence |
+| `frozen` | The same for all ten seasons together: the configuration for M3. Marked as a tuning score, not an estimate of performance |
+| `content_sha256` | Hash of the rest of the record |
+
+A score is the unweighted mean of the eligible seasons' log losses stored in the run records. Exactly equal scores go to the smaller K, then the smaller c, then the Δ nearer 0. Δ is always reported at an edge: its approved grid has only two values, so this says nothing about whether the grid is wide enough. For K and c it might.
+
+**Provenance of the season-ahead run.** `pla run` accepts `elo-season-ahead` only with `--selection ID`. The run's recorded configuration then names that selection by id and content hash. Before anything is run, the selection and all 24 runs must verify, with their forecast files present, and the data snapshot and scope must be the selection's. Two selections with the same schedule but different evidence are therefore never confused.
+
+**Checks.**
+
+1. Reading a record recalculates every choice from its list of runs.
+2. `pla runs verify` also checks each listed run's hashes, parameters, losses, scope, snapshot and commit against the stored runs and local forecasts. For every `elo-season-ahead` run it checks that the exact selection it names exists, matches the named hash and verifies; that the schedule, scope, snapshot, metrics version, driver settings and result access agree; and, if the files are available, that the forecasts equal the chosen runs' exactly.
+3. `pla runs select` and `pla runs recheck ID --selection` also recalculate the scores of all 24 runs from their forecasts and the validation data (`load_run_result`), and require the complete evaluation to equal the stored one. A selection cannot be made from a wrong stored score. Level 2 alone would not notice a run record whose scores were altered consistently.
+
+As with comparisons, the content hash is not a signature. `selections` is a reserved name, and ids are never reused.
+
+**Procedure for the real tuning runs (Stage D; needs separate approval).** Stop at the first failure.
+
+1. From one clean commit, run the 24 approved `elo` configurations, then `pla runs verify`.
+2. `pla runs select SELECTION_ID` with the 24 run ids. This re-scores every run before anything is saved.
+3. `pla runs recheck SELECTION_ID --selection`, as a separate process: it re-scores the 24 runs again and rebuilds the record. Review and commit the runs and the selection.
+4. `pla run --model elo-season-ahead --selection SELECTION_ID`, then `pla runs verify`, which must report no errors and no missing forecast files.
+5. `pla runs compare HEADLINE BASE --save COMPARISON_ID` and `pla runs recheck COMPARISON_ID`.
+
 ## Command line
 
 ```
-pla run --model {uniform,base-rate} --run-id ID [--seasons 2011-12:2020-21] [--config FILE] [--allow-dirty]
+pla run --model {uniform,base-rate,elo,elo-season-ahead} --run-id ID [--seasons 2011-12:2020-21]
+        [--config FILE | --selection SELECTION_ID] [--allow-dirty]
 pla runs list
 pla runs show RUN_ID
 pla runs verify
 pla runs compare RUN_A RUN_B [--save COMPARISON_ID]
 pla runs recheck COMPARISON_ID
+pla runs recheck SELECTION_ID --selection
+pla runs select SELECTION_ID RUN_ID...            the 24 elo runs, in any order
 ```
 
 - `pla run` and `pla runs compare` load burn-in and validation data only (`load_validation_data`, D-036); the per-season result files must have been published by `pla validate`.
 - `pla run` refuses existing run ids, non-validation seasons (burn-in, holdout, final test; checked before any data is read) and a working tree with uncommitted source changes unless `--allow-dirty` is given; the dirty state (or unknown git state) is recorded. Changes under `experiments/` are not counted as dirty.
-- `pla runs verify` checks every record (structure, canonical form, manifest hashes), every local forecast file against its recorded hash, leftover temporary files, that the index matches the records, and every saved comparison against the run records. It exits 1 on any error; a missing local forecast file is a warning.
+- `pla runs verify` checks every record (structure, canonical form, manifest hashes), every local forecast file against its recorded hash, leftover temporary files, that the index matches the records, and every saved comparison and selection against the run records. It exits 1 on any error; a missing local forecast file is a warning.
 - `pla runs compare` re-scores both runs from their forecast files through the M2.2 framework (the current data must have the recorded snapshot, the rebuilt scope the recorded hash, and the re-scored summary must equal the record) and prints paired differences A − B, overall and per season. Log loss is `not_comparable` if either run has infinite values (D-029); RPS, Brier and accuracy are diagnostics. If both runs cover all ten validation seasons, it also prints the log-loss intervals (D-042) and the descriptive autocorrelation (D-048). `--save` stores the comparison; it needs a clean working tree, as `pla run` does, with no override.
-- `pla runs recheck` recalculates a saved comparison and fails if any value differs by more than 1e-12.
+- `pla runs select` re-scores the 24 grid runs and records the selection. It also needs a clean working tree.
+- `pla runs recheck` recalculates a saved comparison, or a saved selection with `--selection`. For a comparison it fails if any value differs by more than 1e-12.
 
 `--processed-dir` and `--experiments-dir` default to `data/processed/` and `experiments/`.
 
 ## Deferred
 
-Elo, which rebuilds its ratings from the history on every call so that the model contract is unchanged (M2.4, D-038 to D-041); the season-ahead selection record (M2.4, D-045); calibration; the holdout and final-test opening procedures (M3); bookmaker comparison (M4).
+Elo runs, tuning and comparisons on real data (M2.4, each needing separate approval); calibration; the holdout and final-test opening procedures (M3); bookmaker comparison (M4).

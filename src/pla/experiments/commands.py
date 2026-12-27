@@ -5,7 +5,9 @@
 seasons only (D-032). Both commands load data with `load_validation_data`, which opens only
 burn-in and validation result files (D-036); nothing here opens selection-holdout or final-test
 results. `pla runs compare --save ID` also stores the comparison with its intervals (D-043), and
-`pla runs recheck ID` recalculates a stored one.
+`pla runs recheck ID` recalculates a stored one. `pla runs select ID RUN...` records the choice
+made from the 24 stored Elo grid runs, after re-scoring all of them, and
+`pla run --model elo-season-ahead --selection ID` runs its schedule (D-045, D-050).
 """
 
 from __future__ import annotations
@@ -36,7 +38,16 @@ from pla.experiments.comparisons import (
     write_comparison,
 )
 from pla.experiments.data_access import load_validation_data
-from pla.experiments.git_state import GitStateError, read_git_state
+from pla.experiments.git_state import GitState, GitStateError, read_git_state
+from pla.experiments.selections import (
+    build_selection,
+    read_selection,
+    recheck_selection,
+    require_usable_selection,
+    schedule_config,
+    verify_selections,
+    write_selection,
+)
 from pla.experiments.store import (
     DEFAULT_EXPERIMENTS_DIR,
     RunStoreError,
@@ -48,7 +59,7 @@ from pla.experiments.store import (
     write_run,
 )
 from pla.ingest.openfootball import season_range
-from pla.models import MODELS, ModelConfigError, create_model
+from pla.models import MODELS, ModelConfigError, SeasonAheadEloForecaster, create_model
 
 DEFAULT_RUN_SEASONS = f"{VALIDATION_SEASONS[0]}:{VALIDATION_SEASONS[-1]}"
 _ERRORS = (
@@ -66,7 +77,13 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
     p_run.add_argument("--model", required=True, choices=sorted(MODELS))
     p_run.add_argument("--run-id", required=True, help="new, unique id, e.g. base-rate-v1")
     p_run.add_argument("--seasons", default=DEFAULT_RUN_SEASONS, help="validation seasons only")
-    p_run.add_argument("--config", help="JSON file with the model configuration")
+    configuration = p_run.add_mutually_exclusive_group()
+    configuration.add_argument("--config", help="JSON file with the model configuration")
+    configuration.add_argument(
+        "--selection",
+        metavar="ID",
+        help="run this selection's schedule (needed for elo-season-ahead)",
+    )
     p_run.add_argument("--allow-dirty", action="store_true", help="record uncommitted changes")
     p_run.add_argument("--processed-dir", default=str(paths.PROCESSED))
     p_run.add_argument("--experiments-dir", default=str(DEFAULT_EXPERIMENTS_DIR))
@@ -85,8 +102,14 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
     p_cmp.add_argument("--experiments-dir", default=str(DEFAULT_EXPERIMENTS_DIR))
     p_cmp.add_argument("--processed-dir", default=str(paths.PROCESSED))
     p_cmp.add_argument("--save", metavar="ID", help="also store the comparison under a new id")
-    p_re = runs.add_parser("recheck", help="recalculate a stored comparison from its forecasts")
-    p_re.add_argument("comparison_id")
+    p_sel = runs.add_parser("select", help="record the selection from the 24 Elo grid runs")
+    p_sel.add_argument("selection_id")
+    p_sel.add_argument("run_ids", nargs="+", metavar="run_id")
+    p_sel.add_argument("--experiments-dir", default=str(DEFAULT_EXPERIMENTS_DIR))
+    p_sel.add_argument("--processed-dir", default=str(paths.PROCESSED))
+    p_re = runs.add_parser("recheck", help="recalculate a stored comparison or selection")
+    p_re.add_argument("record_id", help="a comparison id, or a selection id with --selection")
+    p_re.add_argument("--selection", action="store_true", help="the id is a selection's")
     p_re.add_argument("--experiments-dir", default=str(DEFAULT_EXPERIMENTS_DIR))
     p_re.add_argument("--processed-dir", default=str(paths.PROCESSED))
 
@@ -105,6 +128,12 @@ def _run(args: argparse.Namespace) -> int:
     config = None
     if args.config:
         config = json.loads(Path(args.config).read_text(encoding="utf-8"))
+    if (args.selection is not None) != (args.model == SeasonAheadEloForecaster.model_id):
+        raise RunStoreError(
+            f"{SeasonAheadEloForecaster.model_id} needs --selection, and no other model accepts it"
+        )
+    if args.selection is not None:
+        config = schedule_config(read_selection(experiments_dir, args.selection))
     model = create_model(args.model, config)
     try:
         state = read_git_state(paths.REPO_ROOT)
@@ -119,6 +148,8 @@ def _run(args: argparse.Namespace) -> int:
         )
     data = load_validation_data(Path(args.processed_dir))  # burn-in and validation only (D-036)
     scope = build_scope(data, seasons)
+    if args.selection is not None:
+        require_usable_selection(experiments_dir, args.selection, data, scope.scope_sha256)
     run = run_walk_forward(
         model,
         data,
@@ -180,12 +211,51 @@ def _show(args: argparse.Namespace) -> int:
 def _verify(args: argparse.Namespace) -> int:
     report = verify(Path(args.experiments_dir))
     report.errors += verify_comparisons(Path(args.experiments_dir)).errors
+    selections = verify_selections(Path(args.experiments_dir))
+    report.errors += selections.errors
+    report.warnings += [w for w in selections.warnings if w not in report.warnings]
     for warning in report.warnings:
         print(f"warning: {warning}")
     for error in report.errors:
         print(f"error: {error}", file=sys.stderr)
     print("OK" if report.ok else "FAILED")
     return 0 if report.ok else 1
+
+
+def _clean_state() -> GitState:
+    """The git state, which must be clean: saved comparisons and selections have no override."""
+    state = read_git_state(paths.REPO_ROOT)
+    if state.dirty:
+        shown = ", ".join(state.changed_paths[:5])
+        raise RunStoreError(f"uncommitted source changes ({shown}); commit them before saving")
+    return state
+
+
+def _select(args: argparse.Namespace) -> int:
+    experiments_dir = Path(args.experiments_dir)
+    check_run_id(args.selection_id)
+    state = _clean_state()
+    record = build_selection(
+        experiments_dir,
+        args.selection_id,
+        args.run_ids,
+        load_validation_data(Path(args.processed_dir)),  # burn-in and validation only (D-036)
+        git_commit=state.commit,
+        git_dirty=state.dirty,
+    )
+    path = write_selection(record, experiments_dir)
+    print("season\tk\tc\tdelta\trun\tbasis")
+    choices = list(record["season_ahead"].items())
+    for season, choice in [*choices, ("frozen", record["frozen"])]:
+        p = choice["parameters"]
+        basis = choice.get("basis", "all ten seasons (tuning score only)")
+        edge = f"; at grid edge: {', '.join(choice['at_grid_edge'])}"
+        ties = f"; tied: {', '.join(choice['tied_run_ids'])}"
+        note = (edge if choice["at_grid_edge"] else "") + (ties if choice["tied_run_ids"] else "")
+        print(f"{season}\t{p['k']}\t{p['c']}\t{p['delta']}\t{choice['run_id']}\t{basis}{note}")
+    print(f"Grid edges: {record['rule']['grid_edges']}")
+    print(f"Selection: {path}")
+    return 0
 
 
 def _compare(args: argparse.Namespace) -> int:
@@ -195,10 +265,7 @@ def _compare(args: argparse.Namespace) -> int:
     state = None
     if args.save is not None:
         check_run_id(args.save)
-        state = read_git_state(paths.REPO_ROOT)
-        if state.dirty:
-            shown = ", ".join(state.changed_paths[:5])
-            raise RunStoreError(f"uncommitted source changes ({shown}); commit them before saving")
+        state = _clean_state()
     data = load_validation_data(Path(args.processed_dir))  # burn-in and validation only (D-036)
     comparison = compare(
         load_run_result(experiments_dir, args.run_a, data),
@@ -253,10 +320,11 @@ def _print_intervals(comparison: Comparison) -> None:
 
 
 def _recheck(args: argparse.Namespace) -> int:
-    check_run_id(args.comparison_id)
+    check_run_id(args.record_id)
     data = load_validation_data(Path(args.processed_dir))  # burn-in and validation only (D-036)
-    recheck_comparison(Path(args.experiments_dir), args.comparison_id, data)
-    print(f"{args.comparison_id}: OK, every recalculated value agrees")
+    recheck = recheck_selection if args.selection else recheck_comparison
+    recheck(Path(args.experiments_dir), args.record_id, data)
+    print(f"{args.record_id}: OK, every recalculated value agrees")
     return 0
 
 
@@ -271,6 +339,7 @@ def handle(args: argparse.Namespace) -> int:
             "verify": _verify,
             "compare": _compare,
             "recheck": _recheck,
+            "select": _select,
         }
         return handler[args.runs_command](args)
     except _ERRORS as exc:

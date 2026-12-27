@@ -31,6 +31,7 @@ from pla.evaluation.uncertainty import CONDITION
 from pla.experiments import (
     GitState,
     RunStoreError,
+    VerifyReport,
     build_comparison,
     check_run_id,
     comparison_ids,
@@ -532,7 +533,7 @@ def run_cli(built, store, monkeypatch):
     return run
 
 
-def test_compare_save_recheck_and_verify(run_cli, store, capsys):
+def test_compare_save_recheck_and_verify(run_cli, store, capsys, monkeypatch):
     assert run_cli("compare", "headline-1", "base-1", "--save", "saved-1") == 0
     out = capsys.readouterr().out
     assert "lags 1 to 8 (description only)" in out
@@ -541,6 +542,14 @@ def test_compare_save_recheck_and_verify(run_cli, store, capsys):
     assert read_comparison(store, "saved-1")["git_commit"] == COMMIT
     assert run_cli("recheck", "saved-1") == 0
     assert "every recalculated value agrees" in capsys.readouterr().out
+    # The stand-in is not a real season-ahead run, and `verify` says so (D-045). That is its only
+    # complaint; the rest of this test looks at the comparison checks alone.
+    assert run_cli("verify", processed=False) == 1
+    errors = [e for e in capsys.readouterr().err.splitlines() if e]
+    assert errors == [
+        f"error: {run}: names no selection record" for run in ("headline-1", "infinite-1")
+    ]
+    monkeypatch.setattr(commands_module, "verify_selections", lambda directory: VerifyReport())
     assert run_cli("verify", processed=False) == 0
     record = read_comparison(store, "saved-1")
     record["run_a"]["model_version"] = "9"

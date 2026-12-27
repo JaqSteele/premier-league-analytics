@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from league_helpers import league
+from leakage_checks import SCHEDULE_CONFIG
 
 from pla.evaluation import (
     development_data_from_frames,
@@ -60,13 +61,13 @@ def tiny_data(outcomes, target_date=date(2012, 1, 10)):
 
 
 def test_registry():
-    assert sorted(MODELS) == ["base-rate", "uniform"]
+    assert sorted(MODELS) == ["base-rate", "elo", "elo-season-ahead", "uniform"]
     for name in MODELS:
-        model = create_model(name)
+        model = create_model(name, SCHEDULE_CONFIG if name == "elo-season-ahead" else None)
         assert isinstance(model, Forecaster)
         assert model.model_id == name and model.model_version == "1"
     with pytest.raises(ModelConfigError, match="unknown model"):
-        create_model("elo")
+        create_model("glicko")
 
 
 # --- Uniform ---

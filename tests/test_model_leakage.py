@@ -7,17 +7,22 @@ checks tell those two leaks apart. Passing the checks does not prove a model lea
 """
 
 import itertools
+from datetime import timedelta
 from pathlib import Path
+from unittest import mock
 
+import leakage_checks
 import numpy as np
 import pandas as pd
 import pytest
-from league_helpers import league
+from league_helpers import changing_league, league
 from leakage_checks import (
     ALL_CHECKS,
+    SCHEDULE_CONFIG,
     WORLD,
     check_deterministic,
     check_no_file_access,
+    check_no_future_membership,
     check_no_future_results,
     check_no_locked_results,
     check_no_same_day_results,
@@ -30,7 +35,8 @@ import pla.experiments
 import pla.experiments.commands
 import pla.experiments.data_access
 import pla.store.partitions
-from pla.models import MODELS, create_model
+from pla.evaluation import development_data_from_frames, history_before
+from pla.models import MODELS, create_model, elo
 
 
 @pytest.mark.parametrize(
@@ -38,8 +44,12 @@ from pla.models import MODELS, create_model
     list(itertools.product(sorted(MODELS), ALL_CHECKS)),
     ids=lambda value: value if isinstance(value, str) else value.__name__,
 )
-def test_registered_models_pass_every_leakage_check(model_id, check):
-    check(lambda: create_model(model_id))
+@pytest.mark.parametrize("teams", ["fixed", "changing"])
+def test_registered_models_pass_every_leakage_check(model_id, check, teams, monkeypatch):
+    if teams == "changing":  # promotion, relegation and returning teams
+        monkeypatch.setattr(leakage_checks, "league", changing_league)
+    config = SCHEDULE_CONFIG if model_id == "elo-season-ahead" else None
+    check(lambda: create_model(model_id, config))
 
 
 # --- Negative controls: deliberately leaky models ---
@@ -263,6 +273,52 @@ class CommandsDataLoader(_Control):
         return self.forecast(targets, 1 / 3)
 
 
+class _LeakyElo(_Control):
+    """Real Elo, but given a history that reaches `days` beyond the forecast date's eve."""
+
+    days = 0
+
+    def predict(self, history, targets):
+        data = development_data_from_frames(WORLD["matches"], WORLD["results"])
+        history = history_before(data, targets.as_of + timedelta(days=self.days))
+        state = elo.replay(history, elo.DEFAULT)
+        frame = targets.frame()
+        state.enter_season(frame["season"].iloc[0])
+        pairs = zip(frame["home_team_id"], frame["away_team_id"], strict=True)
+        return np.array(state.forecast(pairs))
+
+
+class UpdateBeforeForecastElo(_LeakyElo):
+    """Applies the forecast date's own results before forecasting it."""
+
+    model_id = "elo-update-first"
+    days = 1
+
+
+class FutureResultsElo(_LeakyElo):
+    model_id = "elo-future-results"
+    days = 15
+
+
+class FutureMembershipElo(_Control):
+    """Centres on the teams that stay in the league, which is not known when a season starts."""
+
+    model_id = "elo-future-membership"
+
+    def predict(self, history, targets):
+        class ContinuingTeamsOnly(elo.EloState):
+            def enter_season(self, season):
+                if self.season not in (None, season):
+                    matches = WORLD["matches"]
+                    now = matches.loc[matches["season"] == season]
+                    staying = set(now["home_team_id"]) | set(now["away_team_id"])
+                    self.ratings = {t: r for t, r in self.ratings.items() if t in staying}
+                super().enter_season(season)
+
+        with mock.patch.object(elo, "EloState", ContinuingTeamsOnly):
+            return elo.EloForecaster().predict(history, targets)
+
+
 @pytest.mark.parametrize(
     ("check", "model", "message"),
     [
@@ -283,6 +339,10 @@ class CommandsDataLoader(_Control):
         (check_no_file_access, ValidationDataModuleLoader, "data_access.load_validation_data"),
         (check_no_file_access, ManifestReader, "partitions.read_manifest"),
         (check_no_file_access, CommandsDataLoader, "commands.load_validation_data"),
+        (check_no_same_day_results, UpdateBeforeForecastElo, "same day"),
+        (check_no_target_outcome_access, UpdateBeforeForecastElo, "only the result of target"),
+        (check_no_future_results, FutureResultsElo, "results after"),
+        (check_no_future_membership, FutureMembershipElo, "teams appearing later"),
     ],
     ids=lambda value: value.__name__ if hasattr(value, "__name__") else value,
 )

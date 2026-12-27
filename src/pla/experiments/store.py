@@ -51,7 +51,9 @@ FORECASTS_PATH = "artifacts/forecasts.parquet"
 INDEX_FILE = "index.csv"
 TMP_PREFIX = ".tmp-"
 COMPARISONS_DIR = "comparisons"
-"""Reserved directory for saved comparisons (pla.experiments.comparisons); never a run."""
+SELECTIONS_DIR = "selections"
+RESERVED_DIRS = (COMPARISONS_DIR, SELECTIONS_DIR)
+"""Directories for saved comparisons and selections (pla.experiments); never runs."""
 DEFAULT_EXPERIMENTS_DIR = paths.REPO_ROOT / "experiments"
 INDEX_COLUMNS: tuple[str, ...] = (
     "run_id",
@@ -178,8 +180,8 @@ def check_run_id(run_id: object) -> str:
         raise RunStoreError(f"invalid run id {run_id!r}: consecutive dots are not allowed")
     if run_id.split(".")[0] in _WINDOWS_RESERVED:
         raise RunStoreError(f"invalid run id {run_id!r}: reserved device name on Windows")
-    if run_id == COMPARISONS_DIR:
-        raise RunStoreError(f"invalid run id {run_id!r}: reserved for saved comparisons")
+    if run_id in RESERVED_DIRS:
+        raise RunStoreError(f"invalid run id {run_id!r}: reserved for saved {run_id}")
     return run_id
 
 
@@ -376,13 +378,13 @@ def read_record(experiments_dir: Path, run_id: str) -> dict:
 
 
 def run_ids(experiments_dir: Path) -> list[str]:
-    """Run directories (temporary, hidden and comparison directories excluded), sorted."""
+    """Run directories (temporary, hidden and reserved directories excluded), sorted."""
     if not experiments_dir.is_dir():
         return []
     return sorted(
         p.name
         for p in experiments_dir.iterdir()
-        if p.is_dir() and not p.name.startswith(".") and p.name != COMPARISONS_DIR
+        if p.is_dir() and not p.name.startswith(".") and p.name not in RESERVED_DIRS
     )
 
 
