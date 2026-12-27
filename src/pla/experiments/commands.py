@@ -5,16 +5,20 @@
 seasons only (D-032). Both commands load data with `load_validation_data`, which opens only
 burn-in and validation result files (D-036); nothing here opens selection-holdout or final-test
 results. `pla runs compare --save ID` also stores the comparison with its intervals (D-043), and
-`pla runs recheck ID` recalculates a stored one. `pla runs select ID RUN...` records the choice
-made from the 24 stored Elo grid runs, after re-scoring all of them, and
-`pla run --model elo-season-ahead --selection ID` runs its schedule (D-045, D-050).
+`pla runs recheck ID` recalculates a stored one. `pla runs select ID RUN... --model FAMILY` records
+the choice made from the 24 stored grid runs of one family, after re-scoring all of them, and
+`pla run --model <family>-season-ahead --selection ID` runs its schedule (D-045, D-050, D-061).
+`pla runs diagnose` replays the fit behind stored goals-model forecasts (D-063) and
+`pla runs calibration` describes a run's reliability (D-065).
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 from pla import paths
@@ -31,6 +35,12 @@ from pla.evaluation.uncertainty import (
     comparison_autocorrelation,
     comparison_intervals,
 )
+from pla.experiments.calibration import (
+    build_calibration,
+    recheck_calibration,
+    verify_calibrations,
+    write_calibration,
+)
 from pla.experiments.comparisons import (
     build_comparison,
     recheck_comparison,
@@ -38,13 +48,23 @@ from pla.experiments.comparisons import (
     write_comparison,
 )
 from pla.experiments.data_access import load_validation_data
+from pla.experiments.diagnostics import (
+    build_diagnostics,
+    recheck_diagnostics,
+    verify_diagnostics,
+    write_diagnostics,
+)
 from pla.experiments.git_state import GitState, GitStateError, read_git_state
+from pla.experiments.over_under import verify_over_under
 from pla.experiments.selections import (
+    FAMILIES,
+    SEASON_AHEAD_MODELS,
     build_selection,
     read_selection,
     recheck_selection,
     require_usable_selection,
     schedule_config,
+    selection_family,
     verify_selections,
     write_selection,
 )
@@ -59,7 +79,8 @@ from pla.experiments.store import (
     write_run,
 )
 from pla.ingest.openfootball import season_range
-from pla.models import MODELS, ModelConfigError, SeasonAheadEloForecaster, create_model
+from pla.models import MODELS, ModelConfigError, create_model
+from pla.models.over_under import PREFIX as OVER_UNDER_PREFIX
 
 DEFAULT_RUN_SEASONS = f"{VALIDATION_SEASONS[0]}:{VALIDATION_SEASONS[-1]}"
 _ERRORS = (
@@ -82,7 +103,7 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
     configuration.add_argument(
         "--selection",
         metavar="ID",
-        help="run this selection's schedule (needed for elo-season-ahead)",
+        help="run this selection's schedule (needed for the season-ahead models)",
     )
     p_run.add_argument("--allow-dirty", action="store_true", help="record uncommitted changes")
     p_run.add_argument("--processed-dir", default=str(paths.PROCESSED))
@@ -102,9 +123,10 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
     p_cmp.add_argument("--experiments-dir", default=str(DEFAULT_EXPERIMENTS_DIR))
     p_cmp.add_argument("--processed-dir", default=str(paths.PROCESSED))
     p_cmp.add_argument("--save", metavar="ID", help="also store the comparison under a new id")
-    p_sel = runs.add_parser("select", help="record the selection from the 24 Elo grid runs")
+    p_sel = runs.add_parser("select", help="record the selection from 24 grid runs of one model")
     p_sel.add_argument("selection_id")
     p_sel.add_argument("run_ids", nargs="+", metavar="run_id")
+    p_sel.add_argument("--model", default="elo", choices=sorted(FAMILIES), help="default: elo")
     p_sel.add_argument("--experiments-dir", default=str(DEFAULT_EXPERIMENTS_DIR))
     p_sel.add_argument("--processed-dir", default=str(paths.PROCESSED))
     p_re = runs.add_parser("recheck", help="recalculate a stored comparison or selection")
@@ -112,40 +134,76 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
     p_re.add_argument("--selection", action="store_true", help="the id is a selection's")
     p_re.add_argument("--experiments-dir", default=str(DEFAULT_EXPERIMENTS_DIR))
     p_re.add_argument("--processed-dir", default=str(paths.PROCESSED))
+    p_dia = runs.add_parser("diagnose", help="replay the fit behind one date's stored forecasts")
+    p_dia.add_argument("run_id")
+    p_dia.add_argument("forecast_date", type=dt.date.fromisoformat, metavar="YYYY-MM-DD")
+    p_cal = runs.add_parser("calibration", help="describe a stored run's reliability")
+    p_cal.add_argument("run_id")
+    for p in (p_dia, p_cal):
+        action = p.add_mutually_exclusive_group()
+        action.add_argument("--save", action="store_true", help="also store the record")
+        action.add_argument("--recheck", action="store_true", help="recalculate the stored record")
+        p.add_argument("--experiments-dir", default=str(DEFAULT_EXPERIMENTS_DIR))
+        p.add_argument("--processed-dir", default=str(paths.PROCESSED))
 
 
 def _number(value: object) -> str:
     return f"{value:.6f}" if isinstance(value, float) else str(value)
 
 
-def _run(args: argparse.Namespace) -> int:
-    experiments_dir = Path(args.experiments_dir)
-    check_run_id(args.run_id)  # before any path is built from it
-    if (experiments_dir / args.run_id).exists():
-        raise RunStoreError(f"run {args.run_id!r} already exists; run ids are never reused")
-    seasons = season_range(args.seasons)
-    check_scorable_seasons(seasons)  # season roles are checked before any data is read
-    config = None
-    if args.config:
-        config = json.loads(Path(args.config).read_text(encoding="utf-8"))
-    if (args.selection is not None) != (args.model == SeasonAheadEloForecaster.model_id):
+def model_configuration(
+    model_id: str, config_file: str | None, selection_id: str | None, experiments_dir: Path
+) -> dict | None:
+    """The configuration of a new run: from a file, or from a selection of the model's family.
+
+    The season-ahead models accept only a selection, so a hand-written schedule is refused.
+    """
+    if (selection_id is not None) != (model_id in SEASON_AHEAD_MODELS):
         raise RunStoreError(
-            f"{SeasonAheadEloForecaster.model_id} needs --selection, and no other model accepts it"
+            f"{model_id if model_id in SEASON_AHEAD_MODELS else 'a season-ahead model'} "
+            "needs --selection, and no other model accepts it"
         )
-    if args.selection is not None:
-        config = schedule_config(read_selection(experiments_dir, args.selection))
-    model = create_model(args.model, config)
+    if selection_id is not None:
+        selection = read_selection(experiments_dir, selection_id)
+        family = selection_family(selection)
+        if family.adaptive.model_id != model_id:
+            raise RunStoreError(
+                f"selection {selection_id} belongs to {family.adaptive.model_id}, not {model_id}"
+            )
+        return schedule_config(selection)
+    if config_file:
+        return json.loads(Path(config_file).read_text(encoding="utf-8"))
+    return None
+
+
+def run_state(allow_dirty: bool) -> GitState | None:
+    """The git state for a new run: clean, unless `--allow-dirty` was given."""
     try:
         state = read_git_state(paths.REPO_ROOT)
     except GitStateError:
-        if not args.allow_dirty:
+        if not allow_dirty:
             raise
-        state = None
-    if state is not None and state.dirty and not args.allow_dirty:
+        return None
+    if state.dirty and not allow_dirty:
         shown = ", ".join(state.changed_paths[:5])
         raise RunStoreError(
             f"uncommitted source changes ({shown}); commit them or use --allow-dirty"
         )
+    return state
+
+
+def _run(args: argparse.Namespace) -> int:
+    experiments_dir = Path(args.experiments_dir)
+    check_run_id(args.run_id)  # before any path is built from it
+    if args.run_id.startswith(OVER_UNDER_PREFIX):
+        raise RunStoreError(f"ids starting with {OVER_UNDER_PREFIX!r} are for over/under runs")
+    if (experiments_dir / args.run_id).exists():
+        raise RunStoreError(f"run {args.run_id!r} already exists; run ids are never reused")
+    seasons = season_range(args.seasons)
+    check_scorable_seasons(seasons)  # season roles are checked before any data is read
+    config = model_configuration(args.model, args.config, args.selection, experiments_dir)
+    model = create_model(args.model, config)
+    state = run_state(args.allow_dirty)
     data = load_validation_data(Path(args.processed_dir))  # burn-in and validation only (D-036)
     scope = build_scope(data, seasons)
     if args.selection is not None:
@@ -211,9 +269,10 @@ def _show(args: argparse.Namespace) -> int:
 def _verify(args: argparse.Namespace) -> int:
     report = verify(Path(args.experiments_dir))
     report.errors += verify_comparisons(Path(args.experiments_dir)).errors
-    selections = verify_selections(Path(args.experiments_dir))
-    report.errors += selections.errors
-    report.warnings += [w for w in selections.warnings if w not in report.warnings]
+    for check in (verify_selections, verify_diagnostics, verify_calibrations, verify_over_under):
+        found = check(Path(args.experiments_dir))
+        report.errors += found.errors
+        report.warnings += [w for w in found.warnings if w not in report.warnings]
     for warning in report.warnings:
         print(f"warning: {warning}")
     for error in report.errors:
@@ -240,19 +299,25 @@ def _select(args: argparse.Namespace) -> int:
         args.selection_id,
         args.run_ids,
         load_validation_data(Path(args.processed_dir)),  # burn-in and validation only (D-036)
+        model_id=args.model,
         git_commit=state.commit,
         git_dirty=state.dirty,
     )
     path = write_selection(record, experiments_dir)
-    print("season\tk\tc\tdelta\trun\tbasis")
+    names = list(selection_family(record).grids)
+    print("\t".join(["season", *names, "run", "basis"]))
     choices = list(record["season_ahead"].items())
     for season, choice in [*choices, ("frozen", record["frozen"])]:
         p = choice["parameters"]
         basis = choice.get("basis", "all ten seasons (tuning score only)")
-        edge = f"; at grid edge: {', '.join(choice['at_grid_edge'])}"
+        at_edge = choice.get("at_grid_edge")
+        if at_edge is None:  # version 2
+            at_edge = [f"{n} ({v})" for n, v in choice["grid_position"].items() if v != "inside"]
+        edge = f"; at grid edge: {', '.join(at_edge)}"
         ties = f"; tied: {', '.join(choice['tied_run_ids'])}"
-        note = (edge if choice["at_grid_edge"] else "") + (ties if choice["tied_run_ids"] else "")
-        print(f"{season}\t{p['k']}\t{p['c']}\t{p['delta']}\t{choice['run_id']}\t{basis}{note}")
+        note = (edge if at_edge else "") + (ties if choice["tied_run_ids"] else "")
+        values = "\t".join(str(p[name]) for name in names)
+        print(f"{season}\t{values}\t{choice['run_id']}\t{basis}{note}")
     print(f"Grid edges: {record['rule']['grid_edges']}")
     print(f"Selection: {path}")
     return 0
@@ -293,7 +358,8 @@ def _compare(args: argparse.Namespace) -> int:
             git_commit=state.commit,
             git_dirty=state.dirty,
         )
-        print(f"Role: {record['role']}")
+        meaning = f" ({record['role_meaning']})" if "role_meaning" in record else ""
+        print(f"Role: {record['role']}{meaning}")
         if record["conclusion"]:
             print(f"Conclusion: {record['conclusion']['statement']}")
             if record["conclusion"]["sensitivity_agrees"] is False:
@@ -328,20 +394,85 @@ def _recheck(args: argparse.Namespace) -> int:
     return 0
 
 
-def handle(args: argparse.Namespace) -> int:
-    """Run a `run` or `runs` command; errors are printed and give exit code 1."""
+def _diagnose(args: argparse.Namespace) -> int:
+    experiments_dir, run_id, day = Path(args.experiments_dir), args.run_id, args.forecast_date
+    check_run_id(run_id)
+    state = _clean_state() if args.save else None
+    data = load_validation_data(Path(args.processed_dir))  # burn-in and validation only (D-036)
+    if args.recheck:
+        recheck_diagnostics(experiments_dir, run_id, day, data)
+        print(f"{run_id} {day}: OK, the saved diagnostics are reproduced exactly")
+        return 0
+    facts = {} if state is None else {"git_commit": state.commit, "git_dirty": state.dirty}
+    record = build_diagnostics(experiments_dir, run_id, day, data, **facts)
+    solver, history, rho = record["solver"], record["history"], record["rho"]
+    print(f"{run_id} {day}: {len(record['targets'])} stored forecasts reproduced exactly")
+    print(f"parameters: {record['parameters']}")
+    print(f"solver: {solver['status']} in {solver['iterations']} iterations")
+    print(
+        f"history: {history['matches_with_result']} results, total weight "
+        f"{history['total_weight']:.2f}, effective matches {history['effective_matches']:.1f}"
+    )
+    teams = record["teams"]
+    print(
+        f"teams: {teams['count']}; new: {', '.join(teams['first_appearance']) or 'none'}; "
+        f"returning: {', '.join(teams['returning']) or 'none'}"
+    )
+    if rho is not None:
+        print(f"rho: {rho['rho']:.6f} ({rho['status']}), [{rho['lower']:.4f}, {rho['upper']:.4f}]")
+    if args.save:
+        print(f"Diagnostics: {write_diagnostics(record, experiments_dir)}")
+    return 0
+
+
+def _calibration(args: argparse.Namespace) -> int:
+    experiments_dir = Path(args.experiments_dir)
+    check_run_id(args.run_id)
+    state = _clean_state() if args.save else None
+    data = load_validation_data(Path(args.processed_dir))  # burn-in and validation only (D-036)
+    if args.recheck:
+        recheck_calibration(experiments_dir, args.run_id, data)
+        print(f"{args.run_id}: OK, every recalculated value agrees")
+        return 0
+    facts = {} if state is None else {"git_commit": state.commit, "git_dirty": state.dirty}
+    record = build_calibration(experiments_dir, args.run_id, data, **facts)
+    print("Description only. The range is the central 95% of a binomial count; not a test.")
+    for name, table in record["by_outcome"].items():
+        print(f"{name}\tn\tmean forecast\tobserved\tcount\trange\twithin")
+        for row in table["bins"]:
+            if row["count"]:
+                print(
+                    f"[{row['lower']:.2f}, {row['upper']:.2f})\t{row['count']}\t"
+                    f"{row['mean_forecast']:.4f}\t{row['observed_frequency']:.4f}\t"
+                    f"{row['observed_count']}\t{row['consistent_from']}-{row['consistent_to']}\t"
+                    f"{'yes' if row['within'] else 'no'}"
+                )
+    if args.save:
+        print(f"Calibration: {write_calibration(record, experiments_dir)}")
+    return 0
+
+
+def guarded(command: Callable[[argparse.Namespace], int], args: argparse.Namespace) -> int:
+    """Run a command; expected errors are printed and give exit code 1."""
     try:
-        if args.command == "run":
-            return _run(args)
-        handler = {
-            "list": _list,
-            "show": _show,
-            "verify": _verify,
-            "compare": _compare,
-            "recheck": _recheck,
-            "select": _select,
-        }
-        return handler[args.runs_command](args)
+        return command(args)
     except _ERRORS as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
+
+
+def handle(args: argparse.Namespace) -> int:
+    """Run a `run` or `runs` command."""
+    if args.command == "run":
+        return guarded(_run, args)
+    handlers = {
+        "list": _list,
+        "show": _show,
+        "verify": _verify,
+        "compare": _compare,
+        "recheck": _recheck,
+        "select": _select,
+        "diagnose": _diagnose,
+        "calibration": _calibration,
+    }
+    return guarded(handlers[args.runs_command], args)

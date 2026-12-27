@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from league_helpers import league
-from leakage_checks import SCHEDULE_CONFIG
+from leakage_checks import TEST_CONFIGS
 
 from pla.evaluation import (
     development_data_from_frames,
@@ -64,13 +64,15 @@ def test_registry():
     assert sorted(MODELS) == [
         "base-rate",
         "dixon-coles-2s",
+        "dixon-coles-2s-season-ahead",
         "elo",
         "elo-season-ahead",
         "poisson",
+        "poisson-season-ahead",
         "uniform",
     ]
     for name in MODELS:
-        model = create_model(name, SCHEDULE_CONFIG if name == "elo-season-ahead" else None)
+        model = create_model(name, TEST_CONFIGS.get(name))
         assert isinstance(model, Forecaster)
         assert model.model_id == name and model.model_version == "1"
     with pytest.raises(ModelConfigError, match="unknown model"):

@@ -52,8 +52,17 @@ INDEX_FILE = "index.csv"
 TMP_PREFIX = ".tmp-"
 COMPARISONS_DIR = "comparisons"
 SELECTIONS_DIR = "selections"
-RESERVED_DIRS = (COMPARISONS_DIR, SELECTIONS_DIR)
-"""Directories for saved comparisons and selections (pla.experiments); never runs."""
+DIAGNOSTICS_DIR = "diagnostics"
+CALIBRATION_DIR = "calibration"
+OVER_UNDER_DIR = "over_under_2_5"
+RESERVED_DIRS = (
+    COMPARISONS_DIR,
+    SELECTIONS_DIR,
+    DIAGNOSTICS_DIR,
+    CALIBRATION_DIR,
+    OVER_UNDER_DIR,
+)
+"""Directories for the other kinds of saved record (pla.experiments); never 1X2 runs."""
 DEFAULT_EXPERIMENTS_DIR = paths.REPO_ROOT / "experiments"
 INDEX_COLUMNS: tuple[str, ...] = (
     "run_id",

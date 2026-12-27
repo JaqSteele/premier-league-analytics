@@ -19,7 +19,7 @@ import pytest
 from league_helpers import changing_league, league
 from leakage_checks import (
     ALL_CHECKS,
-    SCHEDULE_CONFIG,
+    TEST_CONFIGS,
     WORLD,
     check_deterministic,
     check_no_file_access,
@@ -50,8 +50,7 @@ from pla.models import MODELS, create_model, elo, goals
 def test_registered_models_pass_every_leakage_check(model_id, check, teams, monkeypatch):
     if teams == "changing":  # promotion, relegation and returning teams
         monkeypatch.setattr(leakage_checks, "league", changing_league)
-    config = SCHEDULE_CONFIG if model_id == "elo-season-ahead" else None
-    check(lambda: create_model(model_id, config))
+    check(lambda: create_model(model_id, TEST_CONFIGS.get(model_id)))
 
 
 # --- Negative controls: deliberately leaky models ---

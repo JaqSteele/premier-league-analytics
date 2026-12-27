@@ -70,6 +70,22 @@ SCHEDULE_CONFIG = {
         for i, season in enumerate(pla.evaluation.VALIDATION_SEASONS)
     }
 }
+# The same for the season-ahead goals models. The first season must have the default.
+GOALS_SCHEDULE_CONFIG = {
+    "schedule": {
+        season: {
+            "half_life_days": (365, 1460, 180, 730)[i % 4],
+            "sigma": (0.15, 0.1, 0.22)[i % 3],
+            "delta": (0.1, 0.0)[i % 2],
+        }
+        for i, season in enumerate(pla.evaluation.VALIDATION_SEASONS)
+    }
+}
+TEST_CONFIGS = {
+    "elo-season-ahead": SCHEDULE_CONFIG,
+    "poisson-season-ahead": GOALS_SCHEDULE_CONFIG,
+    "dixon-coles-2s-season-ahead": GOALS_SCHEDULE_CONFIG,
+}
 
 
 def _fail(message: str) -> None:

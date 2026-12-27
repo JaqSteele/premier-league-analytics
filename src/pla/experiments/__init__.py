@@ -1,8 +1,17 @@
-"""Persistent experiment runs, saved comparisons and Elo selections: records, index,
-verification and git state (D-031, D-035, D-043, D-045)."""
+"""Persistent experiment runs, comparisons, selections, diagnostics, calibration reports and
+over/under runs: records, index, verification and git state (D-031, D-035, D-043, D-045, D-061 to
+D-065)."""
 
+from pla.experiments.calibration import (
+    build_calibration,
+    read_calibration,
+    recheck_calibration,
+    verify_calibrations,
+    write_calibration,
+)
 from pla.experiments.comparisons import (
     COMPARISON_FORMAT,
+    COMPARISON_FORMAT_2,
     build_comparison,
     comparison_ids,
     read_comparison,
@@ -11,9 +20,25 @@ from pla.experiments.comparisons import (
     write_comparison,
 )
 from pla.experiments.data_access import EXPERIMENT_SEASONS, load_validation_data
+from pla.experiments.diagnostics import (
+    ReplayError,
+    build_diagnostics,
+    read_diagnostics,
+    recheck_diagnostics,
+    verify_diagnostics,
+    write_diagnostics,
+)
 from pla.experiments.git_state import GitState, GitStateError, read_git_state
+from pla.experiments.over_under import (
+    load_over_under_result,
+    over_under_run_ids,
+    read_over_under_record,
+    verify_over_under,
+    write_over_under_run,
+)
 from pla.experiments.selections import (
     SELECTION_FORMAT,
+    SELECTION_FORMAT_2,
     build_selection,
     check_season_ahead_run,
     read_selection,
@@ -41,37 +66,55 @@ from pla.experiments.store import (
 
 __all__ = [
     "COMPARISON_FORMAT",
+    "COMPARISON_FORMAT_2",
     "DEFAULT_EXPERIMENTS_DIR",
     "EXPERIMENT_SEASONS",
     "INDEX_COLUMNS",
     "RECORD_FORMAT",
     "SELECTION_FORMAT",
+    "SELECTION_FORMAT_2",
     "GitState",
     "GitStateError",
+    "ReplayError",
     "RunStoreError",
     "VerifyReport",
+    "build_calibration",
     "build_comparison",
+    "build_diagnostics",
     "build_selection",
     "check_run_id",
     "check_season_ahead_run",
     "comparison_ids",
+    "load_over_under_result",
     "load_run_result",
     "load_validation_data",
+    "over_under_run_ids",
+    "read_calibration",
     "read_comparison",
+    "read_diagnostics",
     "read_git_state",
     "read_index",
+    "read_over_under_record",
     "read_record",
     "read_selection",
     "rebuild_index",
+    "recheck_calibration",
     "recheck_comparison",
+    "recheck_diagnostics",
     "recheck_selection",
     "run_ids",
     "schedule_config",
     "selection_ids",
     "verify",
+    "verify_calibrations",
     "verify_comparisons",
+    "verify_diagnostics",
+    "verify_over_under",
     "verify_selections",
+    "write_calibration",
     "write_comparison",
+    "write_diagnostics",
+    "write_over_under_run",
     "write_run",
     "write_selection",
 ]

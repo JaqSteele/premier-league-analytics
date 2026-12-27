@@ -1,5 +1,5 @@
 """Forecasting models for the walk-forward driver: the baselines (D-034), Elo (D-039) and the
-goals models (D-051, D-053)."""
+goals models (D-051, D-053, D-056)."""
 
 from __future__ import annotations
 
@@ -9,6 +9,10 @@ from pla.models.base import Forecaster, ModelConfigError
 from pla.models.base_rate import BaseRateForecaster
 from pla.models.elo import EloForecaster, SeasonAheadEloForecaster
 from pla.models.goals import PoissonForecaster, TwoStageDixonColesForecaster
+from pla.models.goals_season_ahead import (
+    DixonColesSeasonAheadForecaster,
+    PoissonSeasonAheadForecaster,
+)
 from pla.models.uniform import UniformForecaster
 
 MODELS: dict[str, Callable[[dict | None], Forecaster]] = {
@@ -18,6 +22,8 @@ MODELS: dict[str, Callable[[dict | None], Forecaster]] = {
     SeasonAheadEloForecaster.model_id: SeasonAheadEloForecaster.from_config,
     PoissonForecaster.model_id: PoissonForecaster.from_config,
     TwoStageDixonColesForecaster.model_id: TwoStageDixonColesForecaster.from_config,
+    PoissonSeasonAheadForecaster.model_id: PoissonSeasonAheadForecaster.from_config,
+    DixonColesSeasonAheadForecaster.model_id: DixonColesSeasonAheadForecaster.from_config,
 }
 
 
@@ -31,10 +37,12 @@ def create_model(model_id: str, config: dict | None = None) -> Forecaster:
 __all__ = [
     "MODELS",
     "BaseRateForecaster",
+    "DixonColesSeasonAheadForecaster",
     "EloForecaster",
     "Forecaster",
     "ModelConfigError",
     "PoissonForecaster",
+    "PoissonSeasonAheadForecaster",
     "SeasonAheadEloForecaster",
     "TwoStageDixonColesForecaster",
     "UniformForecaster",

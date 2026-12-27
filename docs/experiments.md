@@ -1,8 +1,8 @@
 # Walk-forward experiments (M2.3)
 
-How models are run chronologically, what they may see, how leakage is checked, how runs are stored and how they are inspected. Code: `src/pla/evaluation/walk_forward.py`, `periods.py`, `targets.py`; `src/pla/models/`; `src/pla/experiments/`. Decisions: D-023, D-032 to D-060. Scoring and comparison use the M2.2 framework unchanged (`docs/evaluation.md`).
+How models are run chronologically, what they may see, how leakage is checked, how runs are stored and how they are inspected. Code: `src/pla/evaluation/walk_forward.py`, `periods.py`, `targets.py`; `src/pla/models/`; `src/pla/experiments/`. Decisions: D-023, D-032 to D-065. Scoring and comparison use the M2.2 framework unchanged (`docs/evaluation.md`).
 
-M2.3 contains two baselines only. M2.4 adds Elo and uncertainty intervals. Its results on the validation seasons, and the Elo configuration frozen for M3, are in `results/m2.4_davidson_elo.md`. M3 adds two goals models; so far they have been run on invented data only. Every run on real data is a separate, explicitly approved step.
+M2.3 contains two baselines only. M2.4 adds Elo and uncertainty intervals. Its results on the validation seasons, and the Elo configuration frozen for M3, are in `results/m2.4_davidson_elo.md`. M3 adds two goals models with their selection, comparison, diagnostics, over/under and calibration tools; so far all of it has been run on invented data only. Every run on real data is a separate, explicitly approved step.
 
 ## Season roles (D-032)
 
@@ -110,7 +110,9 @@ The upper limit is not applied in step 2, because the values above 1 there are e
 
 **Reference values.** `tests/references/goals_references.json` holds 27 whole fits, 40 ρ problems and 120 probability cases, made with SciPy 1.17.1 and mpmath 1.4.1 by `scripts/goals_references.py`. `goals_extreme_references.json` adds 265 outcome and 14 over/under cases at lopsided and very small rates, from the same script. Neither library is a project dependency.
 
-**Left for Stage C:** season-ahead goals models with version 2 selection records, comparison roles (D-057), diagnostics replay, over/under records and calibration (D-058). The holdout procedure (D-060) is a design only, and its opening record is a procedural safeguard, not an irreversible security boundary.
+**`poisson-season-ahead`** and **`dixon-coles-2s-season-ahead`** (version 1, D-061) are configured by a schedule with one approved configuration for each of the ten validation seasons; 2011-12 must have the default. For each date they use the entry of the target's season for the whole history, through the same code as the fixed models, so their forecasts equal those of the matching fixed run exactly. The configuration can name the selection record, as provenance only.
+
+The holdout procedure (D-060) is a design only, and its opening record is a procedural safeguard, not an irreversible security boundary.
 
 ## Leakage: structure and checks
 
@@ -170,6 +172,20 @@ A record (format `pla.comparison.record/1`) holds aggregates only, for run A min
 
 Integrity is checked at three levels. Reading a record recalculates everything that follows from the record itself, including the t interval and the conclusion. `pla runs verify` also checks that the differences and hashes follow from the committed run records. `pla runs recheck` recalculates everything, bootstrap included, from the local forecast files and validation data. The content hash detects accidental changes; it is not a signature, so a deliberate change to the bootstrap limits or the autocorrelation is found only by `recheck` or in Git. Comparison ids follow the run-id rules and are never reused. Runs and comparisons have separate id lists, so one of each may share a name; `comparisons` is a reserved name that no run can use.
 
+### Version 2 (M3, D-062)
+
+Used whenever a goals model takes part; every other pair stays in version 1. The fields are the same, plus `role_meaning` and, for each run, `parameters` (fixed runs) and `selection` (season-ahead runs). The role follows from the ordered pair and cannot be supplied:
+
+| A minus B | Role | Conclusion |
+| --- | --- | --- |
+| `dixon-coles-2s-season-ahead` − `elo-season-ahead` | `primary` | yes, worded as in D-046 |
+| `poisson-season-ahead` − `elo-season-ahead` | `secondary` | no |
+| `dixon-coles-2s-season-ahead` − `poisson-season-ahead` | `context`: mixes ρ with tuning when the configurations differ | no |
+| `dixon-coles-2s` − `poisson`, same H, σ and δ | `same_configuration`: the effect of ρ alone | no |
+| any other pair, reversed pairs included | `unplanned` | no |
+
+A planned role (the first three) is refused unless both runs verify against the selections they name, with the forecasts of the chosen runs present. The same-configuration comparison reads two stored forecast files; no model is fitted.
+
 ## Selection records (D-041, D-045, D-050)
 
 ```
@@ -200,6 +216,59 @@ A score is the unweighted mean of the eligible seasons' log losses stored in the
 
 As with comparisons, the content hash is not a signature. `selections` is a reserved name, and ids are never reused.
 
+### Version 2 (goals families, D-061)
+
+`pla runs select ID RUN... --model poisson` (or `dixon-coles-2s`) writes format `pla.selection.record/2`. The three checks above apply, and re-scoring all 24 runs is also required before a season-ahead run. Differences from version 1:
+
+| Field | Contents |
+| --- | --- |
+| `family` | The fixed and season-ahead model ids and versions. Runs of another family are refused |
+| `result_access`, `walk_forward` | What the 24 runs have in common; access must be `burn_in_and_validation_only` |
+| `scores` | Each score with its run id |
+| `grid_position` | For each parameter, whether the choice is the `lowest`, `inside` or the `highest` of its grid. δ has two values, so it is always at an end |
+
+Exactly equal scores go to the smaller σ, then the longer half-life, then δ = 0. Elo selections are still written in version 1. The published Elo selection is unchanged, and a test compares its bytes with a fixed hash.
+
+## Diagnostics replay (D-063)
+
+```
+experiments/diagnostics/<run_id>/artifacts/<date>.json    git-ignored: one replayed forecast date
+```
+
+`pla runs diagnose RUN_ID DATE` re-scores the stored run, rebuilds the history and targets of that date, fits them with the function behind the models' own `predict`, and compares the probabilities with the stored ones. They must be equal as 64-bit floating-point numbers. If they are not, or the fit fails, the command stops with the stage (`fit`, `probabilities` or `reproduction`), the reason and the size of the largest difference, and saves nothing.
+
+A saved record (format `pla.goals.diagnostics/1`) holds the identity of the run (record, forecast, configuration, data and scope hashes); the targets with stored probabilities, rates and the bound on omitted probability; the history's counts, weights and effective size; the teams, first appearances and returns apart; strengths, intercept and home advantage; the solver's iterations, objective and each acceptance value beside its limit; and ρ with its status and interval (null for Poisson).
+
+`pla runs verify` compares a record with its run and forecasts. It cannot check fitted values, which need the data: `pla runs diagnose RUN_ID DATE --recheck` does. Exact equality was tested on one machine; another processor or library version may differ in the last digits, and the replay then refuses.
+
+## Calibration reports (D-065)
+
+```
+experiments/calibration/<run_id>.json             committed: aggregates only
+```
+
+`pla runs calibration RUN_ID` prints reliability tables for home wins, draws and away wins separately; `--save` stores them (format `pla.calibration.report/1`) and `--recheck` recalculates them. There are twenty bins of width 0.05, fixed in advance: a forecast is in [lower, upper), and the last bin includes 1. Each bin gives its count, mean forecast, observed frequency, and the central 95% range of a binomial count at the mean forecast.
+
+The range is an aid to reading, not a test: it assumes independent matches and equal forecasts within a bin, and some bins fall outside by chance. The record also has a pooled table over all outcomes, without a range. Errors can cancel in it, so it never appears without the other three. Nothing is recalibrated, and no selection reads a report.
+
+## Over/under 2.5 goals (D-058, D-064)
+
+A separate, experimental product. Code: `src/pla/models/over_under.py`, `src/pla/evaluation/over_under.py`, `src/pla/experiments/over_under.py`.
+
+```
+experiments/over_under_2_5/<run_id>/run.json                      committed: aggregates only
+experiments/over_under_2_5/<run_id>/artifacts/forecasts.parquet   git-ignored: both probabilities
+```
+
+**Models.** `ou25-base-rate` gives P(under) = (n_u + 1)/(N + 2) and P(over) = (n_o + 1)/(N + 2) from all earlier results. `ou25-poisson`, `ou25-dixon-coles-2s` and their season-ahead versions pass a 1X2 goals model's fitted rates to `under_over_25`. ρ does not matter at equal rates, so with one configuration both families give the same forecasts.
+
+**Forecasts** hold both probabilities, each finite, above 0 and at most 1, with a sum within 1e-12 of 1. **Scores** are the binary log loss and the one-sided Brier score (P(over) − o)², which is on another scale than the 1X2 Brier score. Accuracy, mean P(over) and the observed share of overs are description only.
+
+**Kept apart from 1X2.** Run ids start with `ou25-`, and `pla run` refuses such ids. Table columns, metrics version (`ou25-1`), record format (`pla.over_under_2_5.run/1`) and folder differ, and each side refuses the other's files. The runs are not in `index.csv`, and no selection can use them. A season-ahead source must name a verified 1X2 selection. The driver follows the same chronology as the 1X2 driver and scores validation seasons only.
+
+**Evidence to keep in Stage D.** `pla over-under compare` prints rounded differences and saves nothing. For every over/under comparison, keep the full output, the commands, the identities of the underlying runs, and their record and forecast hashes. Also keep the underlying numbers at full precision, so that a rounded printed summary is never the only evidence for a reported difference. This is a requirement to keep evidence, not a new comparison-record format.
+
+
 **Procedure for the real tuning runs.** Used for the M2.4 results; any repeat needs separate approval and new ids. Stop at the first failure.
 
 1. From one clean commit, run the 24 approved `elo` configurations, then `pla runs verify`.
@@ -220,12 +289,18 @@ pla runs verify
 pla runs compare RUN_A RUN_B [--save COMPARISON_ID]
 pla runs recheck COMPARISON_ID
 pla runs recheck SELECTION_ID --selection
-pla runs select SELECTION_ID RUN_ID...            the 24 elo runs, in any order
+pla runs select SELECTION_ID RUN_ID... [--model FAMILY]   the 24 runs of one family, in any order; default elo
+pla runs diagnose RUN_ID YYYY-MM-DD [--save | --recheck]
+pla runs calibration RUN_ID [--save | --recheck]
+pla over-under run --model MODEL --run-id ID [--seasons A:B] [--config FILE | --selection ID] [--allow-dirty]
+pla over-under show [RUN_ID]
+pla over-under recheck RUN_ID
+pla over-under compare RUN_A RUN_B                paired differences, description only
 ```
 
 - `pla run` and `pla runs compare` load burn-in and validation data only (`load_validation_data`, D-036); the per-season result files must have been published by `pla validate`.
 - `pla run` refuses existing run ids, non-validation seasons (burn-in, holdout, final test; checked before any data is read) and a working tree with uncommitted source changes unless `--allow-dirty` is given; the dirty state (or unknown git state) is recorded. Changes under `experiments/` are not counted as dirty.
-- `pla runs verify` checks every record (structure, canonical form, manifest hashes), every local forecast file against its recorded hash, leftover temporary files, that the index matches the records, and every saved comparison and selection against the run records. It exits 1 on any error; a missing local forecast file is a warning.
+- `pla runs verify` checks every record (structure, canonical form, manifest hashes), every local forecast file against its recorded hash, leftover temporary files, that the index matches the records, and every saved comparison, selection, diagnostic record, calibration report and over/under run against the run records. It exits 1 on any error; a missing local forecast file is a warning.
 - `pla runs compare` re-scores both runs from their forecast files through the M2.2 framework (the current data must have the recorded snapshot, the rebuilt scope the recorded hash, and the re-scored summary must equal the record) and prints paired differences A − B, overall and per season. Log loss is `not_comparable` if either run has infinite values (D-029); RPS, Brier and accuracy are diagnostics. If both runs cover all ten validation seasons, it also prints the log-loss intervals (D-042) and the descriptive autocorrelation (D-048). `--save` stores the comparison; it needs a clean working tree, as `pla run` does, with no override.
 - `pla runs select` re-scores the 24 grid runs and records the selection. It also needs a clean working tree.
 - `pla runs recheck` recalculates a saved comparison, or a saved selection with `--selection`. For a comparison it fails if any value differs by more than 1e-12.
@@ -234,4 +309,4 @@ pla runs select SELECTION_ID RUN_ID...            the 24 elo runs, in any order
 
 ## Deferred
 
-Calibration; the holdout and final-test opening procedures (M3); bookmaker comparison (M4).
+The holdout and final-test opening procedures (M3); bookmaker comparison (M4).
