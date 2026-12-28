@@ -17,6 +17,10 @@ ends each season by 31 July), so nothing the experiments need is missing.
 
 The data snapshot hash (M2.2) of the returned data therefore covers burn-in and validation data
 only; the walk-forward driver records which seasons' results were loaded in the run manifest.
+
+`read_seasons` is the shared reading code. It refuses the holdout seasons unless it is given the
+verified opening (D-060), as `pla.experiments.holdout.load_holdout_data` does, and it always
+refuses final-test seasons.
 """
 
 from __future__ import annotations
@@ -31,8 +35,14 @@ from pla.evaluation.data import (
     RESULT_COLUMNS,
     DevelopmentData,
     development_data_from_frames,
+    is_locked_season,
 )
-from pla.evaluation.errors import DataContractError, with_ids
+from pla.evaluation.errors import (
+    DataContractError,
+    FinalTestLockError,
+    HoldoutLockError,
+    with_ids,
+)
 from pla.evaluation.periods import BURN_IN_SEASONS, VALIDATION_SEASONS
 from pla.store.partitions import BY_SEASON_DIR, read_manifest, season_file, sha256_file
 
@@ -41,6 +51,31 @@ EXPERIMENT_SEASONS: tuple[str, ...] = BURN_IN_SEASONS + VALIDATION_SEASONS
 
 def load_validation_data(processed_dir: Path = paths.PROCESSED) -> DevelopmentData:
     """Burn-in and validation matches and results, read without opening protected files."""
+    return read_seasons(processed_dir, EXPERIMENT_SEASONS)
+
+
+def read_seasons(
+    processed_dir: Path, seasons: tuple[str, ...], opening: object = None
+) -> DevelopmentData:
+    """The matches and results of exactly these seasons, from their own result files.
+
+    Burn-in and validation seasons need no authorisation. Any other season needs `opening`, a
+    verified `pla.experiments.holdout.OpenedHoldout`, which allows only its own data folder and
+    the seasons of the holdout procedure. Final-test seasons are always refused. Every refusal
+    comes before any file of the data folder is opened.
+    """
+    locked = [s for s in seasons if is_locked_season(s)]
+    if locked:
+        raise FinalTestLockError(with_ids("final-test results are never read", locked))
+    protected = [s for s in seasons if s not in EXPERIMENT_SEASONS]
+    if protected:
+        from pla.experiments.holdout import OpenedHoldout  # imported here: it imports this module
+
+        if type(opening) is not OpenedHoldout:
+            raise HoldoutLockError(
+                with_ids("seasons that need the verified holdout opening", protected)
+            )
+        opening.authorise_reading(processed_dir, seasons)
     by_season = processed_dir / BY_SEASON_DIR
     manifest = read_manifest(by_season)
     match_path = processed_dir / "match.parquet"
@@ -57,19 +92,19 @@ def load_validation_data(processed_dir: Path = paths.PROCESSED) -> DevelopmentDa
         matches = pd.read_parquet(
             match_path,
             columns=list(MATCH_COLUMNS),
-            filters=[("season", "in", list(EXPERIMENT_SEASONS))],
+            filters=[("season", "in", list(seasons))],
         )
     except (KeyError, ValueError) as exc:
         raise DataContractError(f"cannot read the required match columns ({exc})") from None
     present = set(matches["season"])
-    missing_seasons = [s for s in EXPERIMENT_SEASONS if s not in present]
+    missing_seasons = [s for s in seasons if s not in present]
     if missing_seasons:
         raise DataContractError(
             with_ids("permitted seasons missing from match.parquet", missing_seasons)
         )
 
     parts = []
-    for season in EXPERIMENT_SEASONS:
+    for season in seasons:
         entry = manifest["seasons"].get(season)
         if entry is None:
             raise DataContractError(f"{season}: not listed in the per-season manifest")
@@ -93,6 +128,6 @@ def load_validation_data(processed_dir: Path = paths.PROCESSED) -> DevelopmentDa
         parts.append(part)
 
     data = development_data_from_frames(matches, pd.concat(parts, ignore_index=True))
-    if data.seasons != EXPERIMENT_SEASONS or data.locked_match_ids:
+    if data.seasons != seasons or data.locked_match_ids:
         raise DataContractError("loaded data does not cover exactly the permitted seasons")
     return data

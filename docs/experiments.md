@@ -21,7 +21,7 @@ Four things are kept apart:
 
 - **Data preparation.** `pla validate` reads every result, as it always has, validates them and publishes the combined `match_result.parquet` (kept for M2.2) and one file per season in `data/processed/match_result_by_season/`, with a manifest (row counts, file hashes, and the hash of `match.parquet`). The per-season files are written into a temporary directory, read back and checked (complete, no duplicates, every row in its own season's file), then moved into place. If no set exists yet, that is one directory rename. If a set already exists, it takes two renames: the existing directory is renamed to a backup, then the new directory is renamed into place, and the backup is deleted. Between those two renames there is a brief window in which `match_result_by_season/` does not exist. An ordinary exception is rolled back (the temporary directory is removed and the previous set restored), but a process or machine crash between the two renames is not covered: it can leave no published set (the backup remains as a hidden `.old-` directory) until `pla validate` is run again. The experiment loader then fails safely, with a missing-manifest error. This is acceptable for the single-user workflow; it is not a single atomic replacement.
 - **Experiments (M2.3).** `pla run` and `pla runs compare` load data only through `load_validation_data` (`src/pla/experiments/data_access.py`). It opens `match.parquet` (fixture details, no scores, filtered to permitted seasons; its bytes are hashed to check it matches the manifest), the manifest, and exactly the 11 result files for 2010-11 (burn-in) to 2020-21 (validation). It never opens the combined result file or any selection-holdout or final-test result file, so those results are neither decoded nor loaded; those seasons are absent from the experiment data. Season roles are checked before any data is read.
-- **Selection-holdout opening (M3).** The holdout result files are opened only by M3's recorded opening procedure.
+- **Selection-holdout opening (M3).** `load_holdout_data` (`src/pla/experiments/holdout.py`) is the only experiment loader that opens the two holdout result files. The shared reading code, `read_seasons`, itself refuses any season after 2020-21 before it opens a file, unless it is given the verified, published opening. The opening allows only its own data folder, seasons and frozen data. The combined file and final-test files are never opened. See "Selection holdout" below.
 - **Final-test protection.** Unchanged (D-014, D-024): locked in M2.2, and never opened by the experiment loader.
 
 Every validation forecast uses only results dated before its match, all within 2010-11 to 2020-21 (D-022's season window ends each season by 31 July), so the restricted data gives exactly the same validation histories, forecasts and scores as the full development data. What changes is the data snapshot: an experiment snapshot covers burn-in and validation data only, and the run manifest's configuration records `data.result_seasons` and `data.result_access` (`burn_in_and_validation_only`), so it cannot be confused with a snapshot of the full development data. This does not mean protected results have never been read: data preparation reads them.
@@ -112,7 +112,63 @@ The upper limit is not applied in step 2, because the values above 1 there are e
 
 **`poisson-season-ahead`** and **`dixon-coles-2s-season-ahead`** (version 1, D-061) are configured by a schedule with one approved configuration for each of the ten validation seasons; 2011-12 must have the default. For each date they use the entry of the target's season for the whole history, through the same code as the fixed models, so their forecasts equal those of the matching fixed run exactly. The configuration can name the selection record, as provenance only.
 
-The holdout procedure (D-060) is a design only, and its opening record is a procedural safeguard, not an irreversible security boundary. Its commands must be built, reviewed and published before the freeze record is completed (D-068). A finalist with an infinite log loss cannot be selected; if every finalist has one, the procedure stops without choosing a model.
+## Selection holdout (D-060, D-068 to D-071)
+
+The commands were tested on invented data only and accepted after an independent review (2026-12-28; archive `m3-holdout-infrastructure-review-v2.zip`, SHA-256 `e56a0bd2e2b15f6ac67859aea8a884972a0d43c76dc62752420b97cd0c8a6fbe`). **No freeze or opening record exists, and no holdout result has been opened.** Before the real freeze, the validation forecasts of the three finalists must be reproduced once with the published code (D-071); this has not been done. That step and each step below need their own approval.
+
+| Step | Command | Refused unless |
+| --- | --- | --- |
+| Freeze | `pla holdout freeze` | The source is clean and published; every stored run and selection verifies; the three finalists equal the approved plan in the code; their model and evaluation files are unchanged since their validation runs; the data are those of the validation runs; there was never a freeze before |
+| Open | `pla holdout open` | The freeze is published once and unchanged; its exact file hash, the approver, the approval and a fixed confirmation phrase are given; there is no trace of an earlier opening in the files, the Git history or the local journal |
+| Forecast | `pla holdout forecast` | The opening is published and its exact file hash is given; the source, lock file, data, software versions and thread setting are the frozen ones |
+| Score | `pla holdout score` | All three forecast records are published once and unchanged, all files have the recorded hashes, and every forecast passes the checks of scope, coverage, probabilities and cutoff; scoring was never completed before |
+| Recheck | `pla holdout recheck` | As for scoring, and `result.json` is published, unchanged and committed exactly once. It forecasts and scores again, compares every value and stores nothing |
+
+**Approval chain.** Each command checks one approved hash at most. The other records follow from it.
+
+| Command | Approved hash it needs | Must already be published on `main`, committed once and unchanged | Writes |
+| --- | --- | --- | --- |
+| `freeze` | None. The approved plan is in the published source | Source, selections and validation runs (published and unchanged; "once" is not checked) | `freeze.json` |
+| `open` | SHA-256 of the file `freeze.json`, and the approver, the approval and the fixed phrase | `freeze.json` | `opening.json` |
+| `forecast` | SHA-256 of the file `opening.json` | `freeze.json`, `opening.json` | The missing forecast tables and records |
+| `score` | SHA-256 of the file `opening.json` | The above, and the three `forecast.json` | `result.json` |
+| `recheck` | SHA-256 of the file `opening.json` | The above, and `result.json` | Nothing except the journal |
+| `verify`, `show` | None. Read-only, and they also work on unpublished records | Nothing | Nothing |
+
+The opening names the hash of its freeze, so its own hash covers the freeze too. Forecast records and the result have no approved hash: they follow by calculation from the approved opening, they can be published only once, and `recheck` recalculates them. Further approval records would add no protection.
+
+| The commands enforce | Only the owner's approval process can ensure |
+| --- | --- |
+| The given hash is that of the published record | That the hash was given to the operator as an approval, after a review |
+| An approver, an approval text and the phrase are present | That this person exists and really approved. The text is stored, not verified |
+| A record is on `main`, unchanged and committed once | That each commit and push of a record was approved |
+| The order of the steps, one opening, one completed scoring | That nobody bypasses the commands, deletes the journal or rewrites the history |
+| Frozen source, data, versions and evidence are unchanged | What happens after a refusal that ends the procedure |
+
+"Published" means that the record is in the commit that is both `HEAD` and the remote's `main`, which is asked from the remote itself. No command commits or pushes.
+
+**Finalists and plan.** `PLAN` in `src/pla/experiments/holdout.py` names the three finalists in tie-breaking order, with their parameters and the hashes of their selection and validation run. The commands have no option for another model, season, folder or a dirty tree.
+
+**Forecasts.** Each finalist forecasts both seasons date by date through `forecast_by_date`, the same step as in `run_walk_forward`, from 2010-11 onwards. Earlier holdout results are history for later dates. A forecast record holds identities and hashes, and no score.
+
+**Rule.** The lowest mean log loss over both seasons together is chosen, without rounding. Exact ties go to Elo, then Poisson, then Dixon-Coles. A finalist with an infinite log loss cannot be chosen; if every finalist has one, no model is chosen. The result shows both seasons and all three paired differences, without intervals and without a claim that the chosen model is truly best.
+
+**Interruption.** A forecast is stored in one step or not at all. Running `forecast` again checks complete forecasts and makes only the missing ones. A lost forecast file is restored only if the new one is identical. Any other difference stops the procedure, and the decision goes to the owner. The holdout still counts as opened.
+
+**Scoring states.** The complete result is first saved in `artifacts/`, then its hash is written to the journal, and then the file becomes `result.json`.
+
+| State | Meaning | `score` | `recheck` |
+| --- | --- | --- | --- |
+| Interrupted | An attempt ended before its result was ready | Runs again. If the earlier attempt left scores behind, the new ones must be identical | Refused |
+| Result ready | The journal has the hash and the saved result still has it, but the file was not yet moved | Moves exactly this file. Nothing is scored again | Refused |
+| Scored | `result.json` exists and has the hash in the journal | Refused | Allowed after publication |
+| Evidence missing | Scoring was completed, but the result is gone or changed | Refused, and so is `forecast`. The owner decides. The exact original file may be restored | Refused |
+
+If the journal has no finished forecast run, `score` refuses, because an earlier scoring cannot be ruled out. Running `forecast` checks the stored forecasts and adds that entry. The journal is a local file: someone who deletes the unpublished result and the journal, and then runs `forecast` and `score`, can score again. The commands cannot detect that. Publishing the result directly after scoring closes this gap.
+
+**Files** in `experiments/holdout/`: `freeze.json`, `opening.json`, `forecasts/<model>/forecast.json` and `result.json` are committed. The forecast tables, the journal of all attempts and the lock file stay in git-ignored `artifacts/` folders. `pla runs verify` also checks these records.
+
+**Limits.** This is a procedural safeguard, not an irreversible security boundary. It cannot stop a person with the files from reading them, calling other code (M2.2's `load_development_data` can read holdout results), changing the safeguards or rewriting the history. The freeze pins the whole `src` folder, so a correction of any source file after the freeze ends the procedure.
 
 ## Leakage: structure and checks
 
@@ -134,7 +190,7 @@ The holdout procedure (D-060) is a design only, and its opening record is a proc
 | `check_stateless_across_dates` | Forecasts depending on the order of earlier calls |
 | `check_cutoffs` | A cutoff other than the day before the match |
 
-`check_no_same_day_results` and `check_no_future_results` are separate, so the two leaks are told apart; `check_no_future_calendar` is the only check that detects a model using just the dates or number of later matches, for example weights measured from a later date; `check_no_locked_results` checks both the presence and the content of final-test results; `check_no_file_access` blocks common file-reading routes (`open`, `pathlib`, pandas/pyarrow/NumPy readers, `load_development_data`, the M2.3 loader `load_validation_data`, the per-season manifest reader, `pla.store.tables.read_table`) during `predict`. It is not a sandbox: names bound before the call, other readers, native code, subprocesses, network and environment access are not covered. The perturbation checks change only in-memory tables, so they cannot detect real file reads. Negative-control models that leak on purpose are caught by the corresponding checks. The checks are tests, not proofs: they detect leakage only through the routes they change. A model can pass them and still leak, for example through built-in knowledge of real results; code review remains necessary.
+`check_no_same_day_results` and `check_no_future_results` are separate, so the two leaks are told apart; `check_no_future_calendar` is the only check that detects a model using just the dates or number of later matches, for example weights measured from a later date; `check_no_locked_results` checks both the presence and the content of final-test results; `check_no_file_access` blocks common file-reading routes (`open`, `pathlib`, pandas/pyarrow/NumPy readers, `load_development_data`, the M2.3 loader `load_validation_data`, the holdout loader `load_holdout_data`, the per-season manifest reader, `pla.store.tables.read_table`) during `predict`. It is not a sandbox: names bound before the call, other readers, native code, subprocesses, network and environment access are not covered. The perturbation checks change only in-memory tables, so they cannot detect real file reads. Negative-control models that leak on purpose are caught by the corresponding checks. `tests/test_holdout_leakage.py` repeats every check for the three finalists, and most negative controls, on the forecasting step of the holdout procedure. The checks are tests, not proofs: they detect leakage only through the routes they change. A model can pass them and still leak, for example through built-in knowledge of real results; code review remains necessary.
 
 ## Run records (D-035)
 
@@ -304,11 +360,15 @@ pla over-under run --model MODEL --run-id ID [--seasons A:B] [--config FILE | --
 pla over-under show [RUN_ID]
 pla over-under recheck RUN_ID
 pla over-under compare RUN_A RUN_B                paired differences, description only
+pla holdout freeze
+pla holdout open --freeze-sha256 HASH --approved-by NAME --approval TEXT --confirm PHRASE
+pla holdout forecast | score | recheck --opening-sha256 HASH
+pla holdout verify | show
 ```
 
 - `pla run` and `pla runs compare` load burn-in and validation data only (`load_validation_data`, D-036); the per-season result files must have been published by `pla validate`.
 - `pla run` refuses existing run ids, non-validation seasons (burn-in, holdout, final test; checked before any data is read) and a working tree with uncommitted source changes unless `--allow-dirty` is given; the dirty state (or unknown git state) is recorded. Changes under `experiments/` are not counted as dirty.
-- `pla runs verify` checks every record (structure, canonical form, manifest hashes), every local forecast file against its recorded hash, leftover temporary files, that the index matches the records, and every saved comparison, selection, diagnostic record, calibration report and over/under run against the run records. It exits 1 on any error; a missing local forecast file is a warning.
+- `pla runs verify` checks every record (structure, canonical form, manifest hashes), every local forecast file against its recorded hash, leftover temporary files, that the index matches the records, and every saved comparison, selection, diagnostic record, calibration report, over/under run and holdout record against the run records. It exits 1 on any error; a missing local forecast file is a warning.
 - `pla runs compare` re-scores both runs from their forecast files through the M2.2 framework (the current data must have the recorded snapshot, the rebuilt scope the recorded hash, and the re-scored summary must equal the record) and prints paired differences A − B, overall and per season. Log loss is `not_comparable` if either run has infinite values (D-029); RPS, Brier and accuracy are diagnostics. If both runs cover all ten validation seasons, it also prints the log-loss intervals (D-042) and the descriptive autocorrelation (D-048). `--save` stores the comparison; it needs a clean working tree, as `pla run` does, with no override.
 - `pla runs select` re-scores the 24 grid runs and records the selection. It also needs a clean working tree.
 - `pla runs recheck` recalculates a saved comparison, or a saved selection with `--selection`. For a comparison it fails if any value differs by more than 1e-12.
@@ -317,4 +377,4 @@ pla over-under compare RUN_A RUN_B                paired differences, descriptio
 
 ## Deferred
 
-The commands for the holdout procedure of D-060, which do not exist yet; the final-test opening procedure; bookmaker comparison (M4).
+The final-test opening procedure; bookmaker comparison (M4).

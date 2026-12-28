@@ -45,6 +45,7 @@ import pla.evaluation.data
 import pla.experiments
 import pla.experiments.commands
 import pla.experiments.data_access
+import pla.experiments.holdout
 import pla.store.partitions
 import pla.store.tables
 from pla.evaluation import (
@@ -368,6 +369,8 @@ FILE_ROUTES: tuple[tuple[object, str], ...] = (
     (pla.experiments, "load_validation_data"),
     (pla.experiments.data_access, "load_validation_data"),
     (pla.experiments.commands, "load_validation_data"),  # imported there by name
+    (pla.experiments.data_access, "read_seasons"),
+    (pla.experiments.holdout, "load_holdout_data"),  # the holdout loader (D-060)
     (pla.store.partitions, "read_manifest"),
     (pla.store.tables, "read_table"),
 )

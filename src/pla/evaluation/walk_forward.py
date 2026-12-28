@@ -16,6 +16,9 @@ This driver scores only validation seasons, as enforced by `check_scorable`: the
 is history only, and the driver has no option to score the selection holdout. M2.2's general
 `evaluate` function does not apply season-role restrictions. A model that fails or returns invalid probabilities stops the whole run with a
 `WalkForwardError`; there are no retries, fallbacks or partial results.
+
+`forecast_by_date` is steps 1 to 4 alone. The holdout procedure (D-060, `pla.experiments.holdout`)
+uses it, because it must not score anything before every finalist's forecasts exist.
 """
 
 from __future__ import annotations
@@ -114,28 +117,14 @@ def _model_identity(forecaster: object, data: DevelopmentData) -> tuple[str, str
     return model_id, model_version, config
 
 
-def run_walk_forward(
-    forecaster: object,
-    data: DevelopmentData,
-    scope: EvaluationScope,
-    *,
-    run_id: str,
-    git_commit: str | None = None,
-    git_dirty: bool | None = None,
-    created_at_utc: str | None = None,
-) -> WalkForwardRun:
-    """Forecast every scope match chronologically, date by date, and evaluate the forecasts."""
-    if not isinstance(data, DevelopmentData):
-        raise TypeError("data must be DevelopmentData")
-    if not isinstance(scope, EvaluationScope):
-        raise TypeError("scope must be an EvaluationScope (use build_scope)")
-    if not isinstance(run_id, str) or not RUN_ID_PATTERN.fullmatch(run_id):
-        raise WalkForwardError(f"run_id must match {RUN_ID_PATTERN.pattern}: {run_id!r}")
-    if scope.data_snapshot_sha256 != data.snapshot_sha256:
-        raise WalkForwardError("the scope was built from different data (snapshot hashes differ)")
-    check_scorable(scope, data)
-    model_id, model_version, config = _model_identity(forecaster, data)
+def forecast_by_date(
+    forecaster: object, data: DevelopmentData, scope: EvaluationScope, run_id: str
+) -> tuple[ForecastTable, tuple[dt.date, ...]]:
+    """(forecasts, forecast dates) for every scope match, date by date. Nothing is scored.
 
+    This applies no season roles: the callers decide which seasons may be forecast.
+    """
+    model_id = forecaster.model_id
     fixtures = data.matches().set_index("match_id").loc[list(scope.match_ids)]
     by_date: dict[dt.date, list[str]] = {}
     for match_id, match_date in zip(fixtures.index, fixtures["match_date"], strict=True):
@@ -172,6 +161,32 @@ def run_walk_forward(
             columns=["run_id", "match_id", *PROBABILITY_COLUMNS, "information_cutoff_date"],
         ).astype({"information_cutoff_date": object})
     )
+    return table, tuple(sorted(by_date))
+
+
+def run_walk_forward(
+    forecaster: object,
+    data: DevelopmentData,
+    scope: EvaluationScope,
+    *,
+    run_id: str,
+    git_commit: str | None = None,
+    git_dirty: bool | None = None,
+    created_at_utc: str | None = None,
+) -> WalkForwardRun:
+    """Forecast every scope match chronologically, date by date, and evaluate the forecasts."""
+    if not isinstance(data, DevelopmentData):
+        raise TypeError("data must be DevelopmentData")
+    if not isinstance(scope, EvaluationScope):
+        raise TypeError("scope must be an EvaluationScope (use build_scope)")
+    if not isinstance(run_id, str) or not RUN_ID_PATTERN.fullmatch(run_id):
+        raise WalkForwardError(f"run_id must match {RUN_ID_PATTERN.pattern}: {run_id!r}")
+    if scope.data_snapshot_sha256 != data.snapshot_sha256:
+        raise WalkForwardError("the scope was built from different data (snapshot hashes differ)")
+    check_scorable(scope, data)
+    model_id, model_version, config = _model_identity(forecaster, data)
+
+    table, dates = forecast_by_date(forecaster, data, scope, run_id)
     aligned = align(table, scope, data)
     manifest = RunManifest.create(
         run_id=run_id,
@@ -188,6 +203,6 @@ def run_walk_forward(
         manifest=manifest,
         forecasts=table,
         result=result,
-        dates=tuple(sorted(by_date)),
+        dates=dates,
         _token=_TOKEN,
     )

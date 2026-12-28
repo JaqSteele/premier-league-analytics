@@ -55,6 +55,7 @@ from pla.experiments.diagnostics import (
     write_diagnostics,
 )
 from pla.experiments.git_state import GitState, GitStateError, read_git_state
+from pla.experiments.holdout import verify_holdout
 from pla.experiments.over_under import verify_over_under
 from pla.experiments.selections import (
     FAMILIES,
@@ -269,7 +270,14 @@ def _show(args: argparse.Namespace) -> int:
 def _verify(args: argparse.Namespace) -> int:
     report = verify(Path(args.experiments_dir))
     report.errors += verify_comparisons(Path(args.experiments_dir)).errors
-    for check in (verify_selections, verify_diagnostics, verify_calibrations, verify_over_under):
+    checks = (
+        verify_selections,
+        verify_diagnostics,
+        verify_calibrations,
+        verify_over_under,
+        verify_holdout,
+    )
+    for check in checks:
         found = check(Path(args.experiments_dir))
         report.errors += found.errors
         report.warnings += [w for w in found.warnings if w not in report.warnings]

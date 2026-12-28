@@ -87,3 +87,54 @@ def fake_fetcher():
         return fetch
 
     return make
+
+
+# --- One invented holdout project for all holdout tests (tests/holdout_helpers.py) ---------------
+
+
+@pytest.fixture(scope="session")
+def holdout_world(tmp_path_factory):
+    """(folder with an invented project and its remote, plan). Tests work on copies."""
+    from holdout_helpers import build_project
+
+    base = tmp_path_factory.mktemp("holdout") / "w"
+    return base, build_project(base / "project").plan
+
+
+@pytest.fixture(scope="session")
+def holdout_stages(holdout_world, tmp_path_factory):
+    """Published stages of the procedure by name: frozen, opened, forecast, scored."""
+    from holdout_helpers import copy_project, set_threads
+
+    folder, plan = holdout_world
+    stages = {"closed": folder}
+
+    def advance(name, *steps):
+        project = copy_project(folder, plan, tmp_path_factory.mktemp(name) / "w")
+        for step in steps:
+            getattr(project, step)()
+        stages[name] = project.root.parent
+        return project.root.parent
+
+    with pytest.MonkeyPatch.context() as patch:
+        set_threads(patch)
+        folder = advance("frozen", "freeze")
+        folder = advance("opened", "open_unpublished", "publish")
+        folder = advance("forecast", "forecast", "publish")
+        advance("scored", "score", "publish")
+    return stages
+
+
+@pytest.fixture
+def holdout_at(holdout_world, holdout_stages, tmp_path, monkeypatch):
+    """A test's own copy of the project at one stage: `holdout_at("opened")`."""
+    from holdout_helpers import copy_project, set_threads
+
+    set_threads(monkeypatch)
+    made = []
+
+    def at(stage):
+        made.append(stage)
+        return copy_project(holdout_stages[stage], holdout_world[1], tmp_path / f"w{len(made)}")
+
+    return at

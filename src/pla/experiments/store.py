@@ -55,12 +55,14 @@ SELECTIONS_DIR = "selections"
 DIAGNOSTICS_DIR = "diagnostics"
 CALIBRATION_DIR = "calibration"
 OVER_UNDER_DIR = "over_under_2_5"
+HOLDOUT_DIR = "holdout"
 RESERVED_DIRS = (
     COMPARISONS_DIR,
     SELECTIONS_DIR,
     DIAGNOSTICS_DIR,
     CALIBRATION_DIR,
     OVER_UNDER_DIR,
+    HOLDOUT_DIR,
 )
 """Directories for the other kinds of saved record (pla.experiments); never 1X2 runs."""
 DEFAULT_EXPERIMENTS_DIR = paths.REPO_ROOT / "experiments"
