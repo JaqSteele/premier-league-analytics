@@ -116,11 +116,12 @@ The upper limit is not applied in step 2, because the values above 1 there are e
 
 The commands were tested on invented data only and accepted after an independent review (2026-12-28; archive `m3-holdout-infrastructure-review-v2.zip`, SHA-256 `e56a0bd2e2b15f6ac67859aea8a884972a0d43c76dc62752420b97cd0c8a6fbe`).
 
-**Status (2026-12-28): frozen, not opened.**
+**Status (2026-12-28): opening record published; 0 of 3 finalists forecast; scoring not started.**
 
 - **D-071 is complete and independently accepted.** The published code reproduced the 3,800 validation forecasts of each of the three finalists exactly, with zero probability differences.
-- **The formal freeze record has been created and accepted:** `experiments/holdout/freeze.json`, SHA-256 `5004356c1c9d051cdc3150511b0550f06245718f8833e324412cb43189aa7699`. The frozen source commit is `e491b1aaf9708d6e4b6d4d1b20414a031f17a4bf`.
-- **The selection holdout remains unopened.** Opening it, and each step after that, needs a separate approval.
+- **The formal freeze record is published and accepted:** `experiments/holdout/freeze.json`, SHA-256 `5004356c1c9d051cdc3150511b0550f06245718f8833e324412cb43189aa7699`. The frozen source commit is `e491b1aaf9708d6e4b6d4d1b20414a031f17a4bf`.
+- **The one-time opening record has been created and accepted:** `experiments/holdout/opening.json`, SHA-256 `68bd3885a7615f84a8e9df7c2a1f738ad42670ed06b6a0c58607611bdce7ff90`. It permits the controlled steps below, but each of them still needs a separate approval. There is no second opening.
+- **No protected result has been read through the experiment procedure yet.**
 - **The final test remains locked.**
 
 | Step | Command | Refused unless |
