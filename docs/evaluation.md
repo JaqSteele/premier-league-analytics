@@ -158,4 +158,4 @@ An infinite mean log loss is written as the string `"+inf"`; NaN and −∞ are 
 
 ## Deferred
 
-Calibration; physical separation of final-test results and the holdout and final-test opening procedures (M3). The walk-forward driver, baselines, leakage checks, run storage and Q15 were completed in M2.3 (`docs/experiments.md`, D-032).
+Recalibration and tests of calibration (descriptive reports exist, see `docs/experiments.md`); the holdout and final-test opening procedures. The walk-forward driver, baselines, leakage checks, run storage and Q15 were completed in M2.3 (`docs/experiments.md`, D-032).

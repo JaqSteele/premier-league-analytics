@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 380" width="860" height="380" role="img" aria-label="24 matched-configuration differences; all positive, all intervals include zero" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="860" height="380" fill="#ffffff"/>
+<text x="24.0" y="30.0" font-size="17" fill="#191919" text-anchor="start" font-weight="600">Dixon-Coles − Poisson at the same configuration</text>
+<text x="24.0" y="51.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">Log-loss difference per match for all 24 configurations, with nominal 95% season t intervals. Above zero favours Poisson.</text>
+<text x="24.0" y="68.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">All rows use the same 3,800 matches: correlated descriptions, not 24 independent experiments.</text>
+<text x="66.0" y="330.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">−0.002</text>
+<text x="66.0" y="290.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">−0.001</text>
+<text x="66.0" y="250.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">0.000</text>
+<text x="66.0" y="210.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">0.001</text>
+<text x="66.0" y="170.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">0.002</text>
+<text x="66.0" y="130.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">0.003</text>
+<circle cx="600.0" cy="90.0" r="5" fill="#84b9f3" stroke="#ffffff" stroke-width="2"><title></title></circle>
+<text x="610.0" y="94.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">σ = 0.10</text>
+<circle cx="685.0" cy="90.0" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title></title></circle>
+<text x="695.0" y="94.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">σ = 0.15</text>
+<circle cx="770.0" cy="90.0" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title></title></circle>
+<text x="780.0" y="94.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">σ = 0.22</text>
+<text x="76.0" y="114.0" font-size="12.5" fill="#191919" text-anchor="start" font-weight="600">new-team offset δ = 0.00</text>
+<line x1="76.0" y1="326.0" x2="442.0" y2="326.0" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="76.0" y1="286.0" x2="442.0" y2="286.0" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="76.0" y1="246.0" x2="442.0" y2="246.0" stroke="#c2c2c2" stroke-width="2"/>
+<line x1="76.0" y1="206.0" x2="442.0" y2="206.0" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="76.0" y1="166.0" x2="442.0" y2="166.0" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="76.0" y1="126.0" x2="442.0" y2="126.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="122.0" y="346.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">180</text>
+<line x1="102.0" y1="268.7" x2="102.0" y2="134.0" stroke="#a9a9a9" stroke-width="2"/>
+<circle cx="102.0" cy="201.4" r="5" fill="#84b9f3" stroke="#ffffff" stroke-width="2"><title>H 180, σ 0.10, δ 0.00: 0.001116 (-0.000569 to 0.002800)</title></circle>
+<line x1="122.0" y1="281.0" x2="122.0" y2="134.2" stroke="#a9a9a9" stroke-width="2"/>
+<circle cx="122.0" cy="207.6" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>H 180, σ 0.15, δ 0.00: 0.000960 (-0.000875 to 0.002796)</title></circle>
+<line x1="142.0" y1="288.2" x2="142.0" y2="132.4" stroke="#a9a9a9" stroke-width="2"/>
+<circle cx="142.0" cy="210.3" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title>H 180, σ 0.22, δ 0.00: 0.000893 (-0.001054 to 0.002841)</title></circle>
+<text x="213.0" y="346.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">365</text>
+<line x1="193.0" y1="287.9" x2="193.0" y2="150.7" stroke="#a9a9a9" stroke-width="2"/>
+<circle cx="193.0" cy="219.3" r="5" fill="#84b9f3" stroke="#ffffff" stroke-width="2"><title>H 365, σ 0.10, δ 0.00: 0.000668 (-0.001046 to 0.002383)</title></circle>
+<line x1="213.0" y1="299.8" x2="213.0" y2="152.2" stroke="#a9a9a9" stroke-width="2"/>
+<circle cx="213.0" cy="226.0" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>H 365, σ 0.15, δ 0.00: 0.000500 (-0.001345 to 0.002344)</title></circle>
+<line x1="233.0" y1="304.9" x2="233.0" y2="151.2" stroke="#a9a9a9" stroke-width="2"/>
+<circle cx="233.0" cy="228.0" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title>H 365, σ 0.22, δ 0.00: 0.000449 (-0.001473 to 0.002371)</title></circle>
+<text x="304.0" y="346.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">730</text>
+<line x1="284.0" y1="302.4" x2="284.0" y2="157.5" stroke="#a9a9a9" stroke-width="2"/>
+<circle cx="284.0" cy="230.0" r="5" fill="#84b9f3" stroke="#ffffff" stroke-width="2"><title>H 730, σ 0.10, δ 0.00: 0.000401 (-0.001410 to 0.002212)</title></circle>
+<line x1="304.0" y1="312.2" x2="304.0" y2="159.2" stroke="#a9a9a9" stroke-width="2"/>
+<circle cx="304.0" cy="235.7" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>H 730, σ 0.15, δ 0.00: 0.000258 (-0.001655 to 0.002171)</title></circle>
+<line x1="324.0" y1="315.5" x2="324.0" y2="157.7" stroke="#a9a9a9" stroke-width="2"/>
+<circle cx="324.0" cy="236.6" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title>H 730, σ 0.22, δ 0.00: 0.000235 (-0.001737 to 0.002207)</title></circle>
+<text x="395.0" y="346.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">1460</text>
+<line x1="375.0" y1="310.9" x2="375.0" y2="156.7" stroke="#a9a9a9" stroke-width="2"/>
+<circle cx="375.0" cy="233.8" r="5" fill="#84b9f3" stroke="#ffffff" stroke-width="2"><title>H 1460, σ 0.10, δ 0.00: 0.000305 (-0.001621 to 0.002232)</title></circle>
+<line x1="395.0" y1="318.8" x2="395.0" y2="157.9" stroke="#a9a9a9" stroke-width="2"/>
+<circle cx="395.0" cy="238.3" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>H 1460, σ 0.15, δ 0.00: 0.000191 (-0.001819 to 0.002202)</title></circle>
+<line x1="415.0" y1="320.9" x2="415.0" y2="156.0" stroke="#a9a9a9" stroke-width="2"/>
+<circle cx="415.0" cy="238.5" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title>H 1460, σ 0.22, δ 0.00: 0.000188 (-0.001873 to 0.002250)</title></circle>
+<text x="259.0" y="368.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">half-life H (days)</text>
+<text x="472.0" y="114.0" font-size="12.5" fill="#191919" text-anchor="start" font-weight="600">new-team offset δ = 0.10</text>
+<line x1="472.0" y1="326.0" x2="838.0" y2="326.0" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="472.0" y1="286.0" x2="838.0" y2="286.0" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="472.0" y1="246.0" x2="838.0" y2="246.0" stroke="#c2c2c2" stroke-width="2"/>
+<line x1="472.0" y1="206.0" x2="838.0" y2="206.0" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="472.0" y1="166.0" x2="838.0" y2="166.0" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="472.0" y1="126.0" x2="838.0" y2="126.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="518.0" y="346.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">180</text>
+<line x1="498.0" y1="272.8" x2="498.0" y2="135.6" stroke="#a9a9a9" stroke-width="2"/>
+<circle cx="498.0" cy="204.2" r="5" fill="#84b9f3" stroke="#ffffff" stroke-width="2"><title>H 180, σ 0.10, δ 0.10: 0.001045 (-0.000669 to 0.002760)</title></circle>
+<line x1="518.0" y1="284.3" x2="518.0" y2="135.5" stroke="#a9a9a9" stroke-width="2"/>
+<circle cx="518.0" cy="209.9" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>H 180, σ 0.15, δ 0.10: 0.000902 (-0.000959 to 0.002763)</title></circle>
+<line x1="538.0" y1="290.4" x2="538.0" y2="133.2" stroke="#a9a9a9" stroke-width="2"/>
+<circle cx="538.0" cy="211.8" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title>H 180, σ 0.22, δ 0.10: 0.000854 (-0.001111 to 0.002820)</title></circle>
+<text x="609.0" y="346.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">365</text>
+<line x1="589.0" y1="292.3" x2="589.0" y2="153.0" stroke="#a9a9a9" stroke-width="2"/>
+<circle cx="589.0" cy="222.7" r="5" fill="#84b9f3" stroke="#ffffff" stroke-width="2"><title>H 365, σ 0.10, δ 0.10: 0.000583 (-0.001158 to 0.002324)</title></circle>
+<line x1="609.0" y1="303.1" x2="609.0" y2="153.9" stroke="#a9a9a9" stroke-width="2"/>
+<circle cx="609.0" cy="228.5" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>H 365, σ 0.15, δ 0.10: 0.000438 (-0.001427 to 0.002303)</title></circle>
+<line x1="629.0" y1="307.0" x2="629.0" y2="152.0" stroke="#a9a9a9" stroke-width="2"/>
+<circle cx="629.0" cy="229.5" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title>H 365, σ 0.22, δ 0.10: 0.000413 (-0.001525 to 0.002350)</title></circle>
+<text x="700.0" y="346.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">730</text>
+<line x1="680.0" y1="306.8" x2="680.0" y2="160.2" stroke="#a9a9a9" stroke-width="2"/>
+<circle cx="680.0" cy="233.5" r="5" fill="#84b9f3" stroke="#ffffff" stroke-width="2"><title>H 730, σ 0.10, δ 0.10: 0.000312 (-0.001520 to 0.002144)</title></circle>
+<line x1="700.0" y1="315.2" x2="700.0" y2="160.7" stroke="#a9a9a9" stroke-width="2"/>
+<circle cx="700.0" cy="238.0" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>H 730, σ 0.15, δ 0.10: 0.000201 (-0.001730 to 0.002132)</title></circle>
+<line x1="720.0" y1="317.3" x2="720.0" y2="158.4" stroke="#a9a9a9" stroke-width="2"/>
+<circle cx="720.0" cy="237.9" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title>H 730, σ 0.22, δ 0.10: 0.000204 (-0.001783 to 0.002191)</title></circle>
+<text x="791.0" y="346.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">1460</text>
+<line x1="771.0" y1="315.0" x2="771.0" y2="159.5" stroke="#a9a9a9" stroke-width="2"/>
+<circle cx="771.0" cy="237.3" r="5" fill="#84b9f3" stroke="#ffffff" stroke-width="2"><title>H 1460, σ 0.10, δ 0.10: 0.000218 (-0.001725 to 0.002161)</title></circle>
+<line x1="791.0" y1="321.5" x2="791.0" y2="159.5" stroke="#a9a9a9" stroke-width="2"/>
+<circle cx="791.0" cy="240.5" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>H 1460, σ 0.15, δ 0.10: 0.000138 (-0.001888 to 0.002163)</title></circle>
+<line x1="811.0" y1="322.6" x2="811.0" y2="156.6" stroke="#a9a9a9" stroke-width="2"/>
+<circle cx="811.0" cy="239.6" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title>H 1460, σ 0.22, δ 0.10: 0.000159 (-0.001916 to 0.002234)</title></circle>
+<text x="655.0" y="368.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">half-life H (days)</text>
+</svg>

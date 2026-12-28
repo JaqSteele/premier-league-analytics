@@ -1,8 +1,8 @@
 # Walk-forward experiments (M2.3)
 
-How models are run chronologically, what they may see, how leakage is checked, how runs are stored and how they are inspected. Code: `src/pla/evaluation/walk_forward.py`, `periods.py`, `targets.py`; `src/pla/models/`; `src/pla/experiments/`. Decisions: D-023, D-032 to D-065. Scoring and comparison use the M2.2 framework unchanged (`docs/evaluation.md`).
+How models are run chronologically, what they may see, how leakage is checked, how runs are stored and how they are inspected. Code: `src/pla/evaluation/walk_forward.py`, `periods.py`, `targets.py`; `src/pla/models/`; `src/pla/experiments/`. Decisions: D-023, D-032 to D-068. Scoring and comparison use the M2.2 framework unchanged (`docs/evaluation.md`).
 
-M2.3 contains two baselines only. M2.4 adds Elo and uncertainty intervals. Its results on the validation seasons, and the Elo configuration frozen for M3, are in `results/m2.4_davidson_elo.md`. M3 adds two goals models with their selection, comparison, diagnostics, over/under and calibration tools; so far all of it has been run on invented data only. Every run on real data is a separate, explicitly approved step.
+M2.3 contains two baselines only. M2.4 adds Elo and uncertainty intervals. Its results on the validation seasons, and the Elo configuration frozen for M3, are in `results/m2.4_davidson_elo.md`. M3 adds two goals models with their selection, comparison, diagnostics, over/under and calibration tools. Their results on the validation seasons are in `results/m3_goals_models.md`. Every run on real data is a separate, explicitly approved step.
 
 ## Season roles (D-032)
 
@@ -79,7 +79,7 @@ Code: `src/pla/models/elo.py`. Results: `results/m2.4_davidson_elo.md`.
 
 ## Goals models (D-051 to D-056)
 
-Code: `src/pla/models/goals.py` (configuration, teams, models) and `goals_core.py` (mathematics). **No goals model has been fitted to real data.** Where the design came from: `docs/verification/2026-12-27_m3_stage_a_design.md`.
+Code: `src/pla/models/goals.py` (configuration, teams, models) and `goals_core.py` (mathematics). Where the design came from: `docs/verification/2026-12-27_m3_stage_a_design.md`. How the real runs were made: `docs/verification/2026-12-28_m3_stage_d_evidence.md`.
 
 **`poisson`** (version 1). For home team i and away team j, log λ = b + h + a_i − d_j and log μ = b + a_j − d_i. For each date D the parameters minimise
 
@@ -112,7 +112,7 @@ The upper limit is not applied in step 2, because the values above 1 there are e
 
 **`poisson-season-ahead`** and **`dixon-coles-2s-season-ahead`** (version 1, D-061) are configured by a schedule with one approved configuration for each of the ten validation seasons; 2011-12 must have the default. For each date they use the entry of the target's season for the whole history, through the same code as the fixed models, so their forecasts equal those of the matching fixed run exactly. The configuration can name the selection record, as provenance only.
 
-The holdout procedure (D-060) is a design only, and its opening record is a procedural safeguard, not an irreversible security boundary.
+The holdout procedure (D-060) is a design only, and its opening record is a procedural safeguard, not an irreversible security boundary. Its commands must be built, reviewed and published before the freeze record is completed (D-068). A finalist with an infinite log loss cannot be selected; if every finalist has one, the procedure stops without choosing a model.
 
 ## Leakage: structure and checks
 
@@ -274,7 +274,7 @@ experiments/over_under_2_5/<run_id>/artifacts/forecasts.parquet   git-ignored: b
 
 **Kept apart from 1X2.** Run ids start with `ou25-`, and `pla run` refuses such ids. Table columns, metrics version (`ou25-1`), record format (`pla.over_under_2_5.run/1`) and folder differ, and each side refuses the other's files. The runs are not in `index.csv`, and no selection can use them. A season-ahead source must name a verified 1X2 selection. The driver follows the same chronology as the 1X2 driver and scores validation seasons only.
 
-**Evidence to keep in Stage D.** `pla over-under compare` prints rounded differences and saves nothing. For every over/under comparison, keep the full output, the commands, the identities of the underlying runs, and their record and forecast hashes. Also keep the underlying numbers at full precision, so that a rounded printed summary is never the only evidence for a reported difference. This is a requirement to keep evidence, not a new comparison-record format.
+**Evidence to keep in Stage D.** `pla over-under compare` prints rounded differences and saves nothing. For every over/under comparison, keep the full output, the commands, the identities of the underlying runs, and their record and forecast hashes. Also keep the underlying numbers at full precision, so that a rounded printed summary is never the only evidence for a reported difference. This is a requirement to keep evidence, not a new comparison-record format. The Stage D evidence is kept locally and listed in `docs/verification/2026-12-28_m3_stage_d_evidence.md`.
 
 
 **Procedure for the real tuning runs.** Used for the M2.4 results; any repeat needs separate approval and new ids. Stop at the first failure.
@@ -317,4 +317,4 @@ pla over-under compare RUN_A RUN_B                paired differences, descriptio
 
 ## Deferred
 
-The holdout and final-test opening procedures (M3); bookmaker comparison (M4).
+The commands for the holdout procedure of D-060, which do not exist yet; the final-test opening procedure; bookmaker comparison (M4).

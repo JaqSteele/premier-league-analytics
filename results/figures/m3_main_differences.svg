@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 320" width="860" height="320" role="img" aria-label="Three log-loss differences with intervals; all include zero" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="860" height="320" fill="#ffffff"/>
+<text x="24.0" y="30.0" font-size="17" fill="#191919" text-anchor="start" font-weight="600">Season-ahead log-loss differences and their intervals</text>
+<text x="24.0" y="51.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">First model minus second, per match. Left of zero favours the first model. Validation seasons only; nominal 95% intervals.</text>
+<line x1="330.0" y1="100.0" x2="330.0" y2="268.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="330.0" y="286.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">−0.010</text>
+<line x1="390.0" y1="100.0" x2="390.0" y2="268.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="390.0" y="286.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">−0.008</text>
+<line x1="450.0" y1="100.0" x2="450.0" y2="268.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="450.0" y="286.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">−0.006</text>
+<line x1="510.0" y1="100.0" x2="510.0" y2="268.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="510.0" y="286.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">−0.004</text>
+<line x1="570.0" y1="100.0" x2="570.0" y2="268.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="570.0" y="286.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">−0.002</text>
+<line x1="630.0" y1="100.0" x2="630.0" y2="268.0" stroke="#c2c2c2" stroke-width="2"/>
+<text x="630.0" y="286.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">0.000</text>
+<line x1="690.0" y1="100.0" x2="690.0" y2="268.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="690.0" y="286.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">0.002</text>
+<line x1="750.0" y1="100.0" x2="750.0" y2="268.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="750.0" y="286.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">0.004</text>
+<line x1="810.0" y1="100.0" x2="810.0" y2="268.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="810.0" y="286.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">0.006</text>
+<line x1="24.0" y1="76.0" x2="52.0" y2="76.0" stroke="#257de0" stroke-width="3"/>
+<text x="60.0" y="80.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">season t interval</text>
+<line x1="190.0" y1="76.0" x2="218.0" y2="76.0" stroke="#a9a9a9" stroke-width="3"/>
+<text x="226.0" y="80.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">match-week bootstrap (the ten seasons taken as fixed)</text>
+<text x="24.0" y="124.0" font-size="13" fill="#191919" text-anchor="start" font-weight="600">Dixon-Coles − Elo</text>
+<text x="24.0" y="141.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">primary: not resolved</text>
+<line x1="351.8" y1="124.0" x2="757.6" y2="124.0" stroke="#257de0" stroke-width="3"/>
+<line x1="423.7" y1="138.0" x2="688.7" y2="138.0" stroke="#a9a9a9" stroke-width="3"/>
+<circle cx="554.7" cy="124.0" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Dixon-Coles − Elo: -0.002510; t -0.009273 to 0.004252; bootstrap -0.006876 to 0.001958</title></circle>
+<text x="554.7" y="113.0" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">−0.0025</text>
+<text x="24.0" y="178.0" font-size="13" fill="#191919" text-anchor="start" font-weight="600">Poisson − Elo</text>
+<text x="24.0" y="195.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">secondary, no formal conclusion</text>
+<line x1="362.0" y1="178.0" x2="703.6" y2="178.0" stroke="#257de0" stroke-width="3"/>
+<line x1="404.2" y1="192.0" x2="664.0" y2="192.0" stroke="#a9a9a9" stroke-width="3"/>
+<circle cx="532.8" cy="178.0" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Poisson − Elo: -0.003241; t -0.008933 to 0.002452; bootstrap -0.007528 to 0.001135</title></circle>
+<text x="532.8" y="167.0" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">−0.0032</text>
+<text x="24.0" y="232.0" font-size="13" fill="#191919" text-anchor="start" font-weight="600">Dixon-Coles − Poisson</text>
+<text x="24.0" y="249.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">context, no formal conclusion</text>
+<line x1="569.5" y1="232.0" x2="734.4" y2="232.0" stroke="#257de0" stroke-width="3"/>
+<line x1="615.1" y1="246.0" x2="689.9" y2="246.0" stroke="#a9a9a9" stroke-width="3"/>
+<circle cx="651.9" cy="232.0" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Dixon-Coles − Poisson: 0.000730; t -0.002018 to 0.003478; bootstrap -0.000496 to 0.001997</title></circle>
+<text x="651.9" y="221.0" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">+0.0007</text>
+<text x="570.0" y="308.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">log-loss difference per match</text>
+</svg>

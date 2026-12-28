@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 340" width="860" height="340" role="img" aria-label="Fitted rho on 30 dates, negative throughout, closer to zero after 2013" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="860" height="340" fill="#ffffff"/>
+<text x="24.0" y="30.0" font-size="17" fill="#191919" text-anchor="start" font-weight="600">Fitted Dixon-Coles ρ on the 30 sampled dates</text>
+<text x="24.0" y="51.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">First, middle and last match date of each validation season. Negative values raise the probability of a draw.</text>
+<text x="24.0" y="68.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">A sample of the fits, not a complete history; the data and the configuration both change over time.</text>
+<line x1="76.0" y1="116.0" x2="826.0" y2="116.0" stroke="#c2c2c2" stroke-width="2"/>
+<text x="66.0" y="120.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">0.00</text>
+<line x1="76.0" y1="160.0" x2="826.0" y2="160.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="66.0" y="164.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">−0.04</text>
+<line x1="76.0" y1="204.0" x2="826.0" y2="204.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="66.0" y="208.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">−0.08</text>
+<line x1="76.0" y1="248.0" x2="826.0" y2="248.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="66.0" y="252.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">−0.12</text>
+<line x1="76.0" y1="292.0" x2="826.0" y2="292.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="66.0" y="296.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">−0.16</text>
+<text x="113.6" y="312.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">2011-12</text>
+<text x="188.6" y="312.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">2012-13</text>
+<text x="263.6" y="312.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">2013-14</text>
+<text x="338.5" y="312.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">2014-15</text>
+<text x="413.5" y="312.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">2015-16</text>
+<text x="488.6" y="312.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">2016-17</text>
+<text x="563.5" y="312.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">2017-18</text>
+<text x="638.4" y="312.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">2018-19</text>
+<text x="713.5" y="312.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">2019-20</text>
+<text x="788.5" y="312.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">2020-21</text>
+<circle cx="500.0" cy="92.0" r="5" fill="#84b9f3" stroke="#ffffff" stroke-width="2"><title></title></circle>
+<text x="510.0" y="96.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">H = 365 days</text>
+<circle cx="612.0" cy="92.0" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title></title></circle>
+<text x="622.0" y="96.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">H = 730 days</text>
+<circle cx="724.0" cy="92.0" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title></title></circle>
+<text x="734.0" y="96.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">H = 1460 days</text>
+<circle cx="84.8" cy="249.9" r="5" fill="#84b9f3" stroke="#ffffff" stroke-width="2"><title>2011-08-13: ρ = -0.121727, H = 365 days</title></circle>
+<circle cx="116.4" cy="280.6" r="5" fill="#84b9f3" stroke="#ffffff" stroke-width="2"><title>2012-01-14: ρ = -0.149653, H = 365 days</title></circle>
+<circle cx="141.1" cy="258.7" r="5" fill="#84b9f3" stroke="#ffffff" stroke-width="2"><title>2012-05-13: ρ = -0.129700, H = 365 days</title></circle>
+<circle cx="161.0" cy="257.2" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title>2012-08-18: ρ = -0.128326, H = 1460 days</title></circle>
+<circle cx="189.1" cy="259.7" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title>2013-01-02: ρ = -0.130610, H = 1460 days</title></circle>
+<circle cx="217.3" cy="256.6" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title>2013-05-19: ρ = -0.127824, H = 1460 days</title></circle>
+<circle cx="235.7" cy="249.9" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title>2013-08-17: ρ = -0.121712, H = 1460 days</title></circle>
+<circle cx="265.9" cy="215.7" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title>2014-01-11: ρ = -0.090636, H = 1460 days</title></circle>
+<circle cx="290.5" cy="169.1" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title>2014-05-11: ρ = -0.048298, H = 1460 days</title></circle>
+<circle cx="310.5" cy="170.6" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title>2014-08-16: ρ = -0.049640, H = 1460 days</title></circle>
+<circle cx="338.8" cy="159.3" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title>2015-01-01: ρ = -0.039396, H = 1460 days</title></circle>
+<circle cx="368.2" cy="144.4" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title>2015-05-24: ρ = -0.025856, H = 1460 days</title></circle>
+<circle cx="383.8" cy="141.0" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title>2015-08-08: ρ = -0.022695, H = 1460 days</title></circle>
+<circle cx="413.3" cy="155.1" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title>2015-12-30: ρ = -0.035591, H = 1460 days</title></circle>
+<circle cx="441.9" cy="149.8" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title>2016-05-17: ρ = -0.030721, H = 1460 days</title></circle>
+<circle cx="459.9" cy="138.6" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>2016-08-13: ρ = -0.020549, H = 730 days</title></circle>
+<circle cx="489.5" cy="144.2" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>2017-01-04: ρ = -0.025660, H = 730 days</title></circle>
+<circle cx="517.6" cy="154.7" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>2017-05-21: ρ = -0.035169, H = 730 days</title></circle>
+<circle cx="534.5" cy="159.3" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title>2017-08-11: ρ = -0.039374, H = 1460 days</title></circle>
+<circle cx="563.4" cy="157.0" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title>2017-12-30: ρ = -0.037272, H = 1460 days</title></circle>
+<circle cx="590.9" cy="175.3" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title>2018-05-13: ρ = -0.053916, H = 1460 days</title></circle>
+<circle cx="609.2" cy="172.2" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title>2018-08-10: ρ = -0.051058, H = 1460 days</title></circle>
+<circle cx="639.0" cy="169.9" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title>2019-01-02: ρ = -0.048980, H = 1460 days</title></circle>
+<circle cx="665.7" cy="160.1" r="5" fill="#0e3d7e" stroke="#ffffff" stroke-width="2"><title>2019-05-12: ρ = -0.040118, H = 1460 days</title></circle>
+<circle cx="683.9" cy="160.3" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>2019-08-09: ρ = -0.040230, H = 730 days</title></circle>
+<circle cx="716.0" cy="165.9" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>2020-01-12: ρ = -0.045377, H = 730 days</title></circle>
+<circle cx="756.2" cy="171.5" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>2020-07-26: ρ = -0.050492, H = 730 days</title></circle>
+<circle cx="766.0" cy="174.9" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>2020-09-12: ρ = -0.053533, H = 730 days</title></circle>
+<circle cx="795.0" cy="161.6" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>2021-01-31: ρ = -0.041500, H = 730 days</title></circle>
+<circle cx="818.0" cy="157.4" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>2021-05-23: ρ = -0.037653, H = 730 days</title></circle>
+<text x="451.0" y="332.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">validation season</text>
+</svg>
