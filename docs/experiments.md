@@ -114,7 +114,14 @@ The upper limit is not applied in step 2, because the values above 1 there are e
 
 ## Selection holdout (D-060, D-068 to D-071)
 
-The commands were tested on invented data only and accepted after an independent review (2026-12-28; archive `m3-holdout-infrastructure-review-v2.zip`, SHA-256 `e56a0bd2e2b15f6ac67859aea8a884972a0d43c76dc62752420b97cd0c8a6fbe`). **No freeze or opening record exists, and no holdout result has been opened.** Before the real freeze, the validation forecasts of the three finalists must be reproduced once with the published code (D-071); this has not been done. That step and each step below need their own approval.
+The commands were tested on invented data only and accepted after an independent review (2026-12-28; archive `m3-holdout-infrastructure-review-v2.zip`, SHA-256 `e56a0bd2e2b15f6ac67859aea8a884972a0d43c76dc62752420b97cd0c8a6fbe`).
+
+**Status (2026-12-28): frozen, not opened.**
+
+- **D-071 is complete and independently accepted.** The published code reproduced the 3,800 validation forecasts of each of the three finalists exactly, with zero probability differences.
+- **The formal freeze record has been created and accepted:** `experiments/holdout/freeze.json`, SHA-256 `5004356c1c9d051cdc3150511b0550f06245718f8833e324412cb43189aa7699`. The frozen source commit is `e491b1aaf9708d6e4b6d4d1b20414a031f17a4bf`.
+- **The selection holdout remains unopened.** Opening it, and each step after that, needs a separate approval.
+- **The final test remains locked.**
 
 | Step | Command | Refused unless |
 | --- | --- | --- |
