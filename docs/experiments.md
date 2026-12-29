@@ -116,13 +116,23 @@ The upper limit is not applied in step 2, because the values above 1 there are e
 
 The commands were tested on invented data only and accepted after an independent review (2026-12-28; archive `m3-holdout-infrastructure-review-v2.zip`, SHA-256 `e56a0bd2e2b15f6ac67859aea8a884972a0d43c76dc62752420b97cd0c8a6fbe`).
 
-**Status (2026-12-29): opening record published; 3 of 3 finalists forecast; scoring not started.**
+**Status (2026-12-29): all three finalists scored jointly; Davidson Elo v1 selected; official recheck outstanding. M3 is not closed.**
 
 - **D-071 is complete and independently accepted.** The published code reproduced the 3,800 validation forecasts of each of the three finalists exactly, with zero probability differences.
 - **The formal freeze record is published and accepted:** `experiments/holdout/freeze.json`, SHA-256 `5004356c1c9d051cdc3150511b0550f06245718f8833e324412cb43189aa7699`. The frozen source commit is `e491b1aaf9708d6e4b6d4d1b20414a031f17a4bf`.
 - **The one-time opening record has been created and accepted:** `experiments/holdout/opening.json`, SHA-256 `68bd3885a7615f84a8e9df7c2a1f738ad42670ed06b6a0c58607611bdce7ff90`. It permits the controlled steps below, but each of them still needs a separate approval. There is no second opening.
 - **All three finalists are forecast, and their records are accepted:** 760 forecasts each, 380 per season, 2,280 in total. For this, the authorised forecasting command read the selection-holdout results once, on 2026-12-29. The records are `experiments/holdout/forecasts/<model>/forecast.json`, with SHA-256 `7b63982d31bdc5357d08f24c995edbc436add3c5ac86e23622071ab91b20097c` (`elo`), `7854879b9fabb18b2a0761089eed8bed5f2803a4a40a953507ae564bc5dafe71` (`poisson`), `b90fafdb97badef9f00c12b74a3b037f04a9d919ce9f74e1a1e9caaf59df9519` (`dixon-coles-2s`).
-- **The forecasts are unscored.** No performance comparison or model selection has been made on the holdout. Scoring needs a separate approval.
+- **The holdout is scored, and the result is accepted:** `experiments/holdout/result.json`, SHA-256 `1855293da57cc830353c1c0ac144b9e304d927115ee229061972ece699e9225c`. `pla holdout score` ran once, on 2026-12-29, for all three finalists together, on the 760 matches of 2021-22 and 2022-23.
+- **Formal selection (D-060): Davidson Elo v1.** It had the lowest mean 1X2 log loss over all 760 matches. There was no exact tie and no infinite log loss. Its frozen configuration is K = 20, c = 1.0, delta = -75, alpha = 3, Davidson draws, initial rating 1500 and scale 400.
+
+  | Finalist | Log loss, both seasons | 2021-22 | 2022-23 |
+  |---|---|---|---|
+  | Davidson Elo v1 | 0.969724073595707 | 0.960597 | 0.978852 |
+  | Poisson | 0.9761448929410175 | 0.951393 | 1.000897 |
+  | Dixon-Coles (two-stage) | 0.9764036635623418 | 0.951370 | 1.001437 |
+
+- **The order differed between the seasons.** Elo had the highest log loss of the three in 2021-22 and the lowest in 2022-23. Two seasons are few, and no interval or test was calculated. The selection follows the rule fixed in advance. It does not show that Elo is truly the best model, or how it will do on the final test.
+- **Checks:** an independent check of the recorded aggregates passed (format, hashes, rule, seasonal means and differences). It did not score any match again. The official recheck, `pla holdout recheck`, which forecasts and scores again, is outstanding and needs a separate approval.
 - **The final test remains locked.**
 
 | Step | Command | Refused unless |
