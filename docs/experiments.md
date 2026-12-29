@@ -116,12 +116,13 @@ The upper limit is not applied in step 2, because the values above 1 there are e
 
 The commands were tested on invented data only and accepted after an independent review (2026-12-28; archive `m3-holdout-infrastructure-review-v2.zip`, SHA-256 `e56a0bd2e2b15f6ac67859aea8a884972a0d43c76dc62752420b97cd0c8a6fbe`).
 
-**Status (2026-12-28): opening record published; 0 of 3 finalists forecast; scoring not started.**
+**Status (2026-12-29): opening record published; 3 of 3 finalists forecast; scoring not started.**
 
 - **D-071 is complete and independently accepted.** The published code reproduced the 3,800 validation forecasts of each of the three finalists exactly, with zero probability differences.
 - **The formal freeze record is published and accepted:** `experiments/holdout/freeze.json`, SHA-256 `5004356c1c9d051cdc3150511b0550f06245718f8833e324412cb43189aa7699`. The frozen source commit is `e491b1aaf9708d6e4b6d4d1b20414a031f17a4bf`.
 - **The one-time opening record has been created and accepted:** `experiments/holdout/opening.json`, SHA-256 `68bd3885a7615f84a8e9df7c2a1f738ad42670ed06b6a0c58607611bdce7ff90`. It permits the controlled steps below, but each of them still needs a separate approval. There is no second opening.
-- **No protected result has been read through the experiment procedure yet.**
+- **All three finalists are forecast, and their records are accepted:** 760 forecasts each, 380 per season, 2,280 in total. For this, the authorised forecasting command read the selection-holdout results once, on 2026-12-29. The records are `experiments/holdout/forecasts/<model>/forecast.json`, with SHA-256 `7b63982d31bdc5357d08f24c995edbc436add3c5ac86e23622071ab91b20097c` (`elo`), `7854879b9fabb18b2a0761089eed8bed5f2803a4a40a953507ae564bc5dafe71` (`poisson`), `b90fafdb97badef9f00c12b74a3b037f04a9d919ce9f74e1a1e9caaf59df9519` (`dixon-coles-2s`).
+- **The forecasts are unscored.** No performance comparison or model selection has been made on the holdout. Scoring needs a separate approval.
 - **The final test remains locked.**
 
 | Step | Command | Refused unless |
