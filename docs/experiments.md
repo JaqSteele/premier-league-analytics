@@ -136,6 +136,7 @@ The commands were tested on invented data only and accepted after an independent
 - **Checks:** a separate check of the recorded aggregates passed (format, hashes, rule, seasonal means and differences). It did not score any match again.
 - **Official recheck passed.** `pla holdout recheck` ran once, on 2026-12-29, at commit `0120cb6`. It forecast and scored everything again and reported every forecast and every score as reproduced exactly. It ran on the original computer and stored nothing except journal entries.
 - **The final test remains locked.** No procedure to open it exists, and M3 does not authorise one.
+- **Rules for a joint final evaluation are in force (D-073, Accepted 2026-12-29).** They cover the participants, the primary comparison, a readiness decision by 30 June 2027, and separation from other projects. They do not authorise an opening. Prior exposure to protected seasons outside this project is disclosed in [`docs/verification/2026-12-29_prior_exposure_statement.md`](verification/2026-12-29_prior_exposure_statement.md).
 
 | Step | Command | Refused unless |
 | --- | --- | --- |

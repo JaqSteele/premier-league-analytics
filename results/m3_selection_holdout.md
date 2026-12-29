@@ -196,6 +196,7 @@ The selection does **not** establish:
 - **Three finalists.** The result compares these exact configurations, not the model families in general. Several frozen settings lie at the edge of their grids, so better values outside cannot be ruled out.
 - **No reference forecast.** The historical base rate and the uniform forecast were not finalists and were not scored on the holdout.
 - **Public past results.** The matches were played long before this study and their results are public. The procedure controls what the experiment commands read, not what anyone already knew. The data preparation step had also read all seasons earlier.
+- **Prior exposure outside this project** (added 2026-12-29). A separate forecasting project has used results from both holdout seasons. The owner declares that none of its findings were knowingly transferred into this project. No influence has been demonstrated, but indirect influence cannot be independently excluded. Statements here that the seasons were not used in development describe this project's own work. All results and the selection are unchanged. See the [disclosure](../docs/verification/2026-12-29_prior_exposure_statement.md).
 - **One data source,** openfootball, with the known limitations listed in the [README](../README.md).
 - **Safeguards, not barriers.** The one-time opening is enforced by the project's own commands and by published history. Someone with the files could bypass it.
 
