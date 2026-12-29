@@ -1,8 +1,8 @@
 # Walk-forward experiments (M2.3)
 
-How models are run chronologically, what they may see, how leakage is checked, how runs are stored and how they are inspected. Code: `src/pla/evaluation/walk_forward.py`, `periods.py`, `targets.py`; `src/pla/models/`; `src/pla/experiments/`. Decisions: D-023, D-032 to D-068. Scoring and comparison use the M2.2 framework unchanged (`docs/evaluation.md`).
+How models are run chronologically, what they may see, how leakage is checked, how runs are stored and how they are inspected. Code: `src/pla/evaluation/walk_forward.py`, `periods.py`, `targets.py`; `src/pla/models/`; `src/pla/experiments/`. Decisions: D-023, D-032 to D-071. Scoring and comparison use the M2.2 framework unchanged (`docs/evaluation.md`).
 
-M2.3 contains two baselines only. M2.4 adds Elo and uncertainty intervals. Its results on the validation seasons, and the Elo configuration frozen for M3, are in `results/m2.4_davidson_elo.md`. M3 adds two goals models with their selection, comparison, diagnostics, over/under and calibration tools. Their results on the validation seasons are in `results/m3_goals_models.md`. Every run on real data is a separate, explicitly approved step.
+M2.3 contains two baselines only. M2.4 adds Elo and uncertainty intervals. Its results on the validation seasons, and the Elo configuration frozen for M3, are in `results/m2.4_davidson_elo.md`. M3 adds two goals models with their selection, comparison, diagnostics, over/under and calibration tools. Their results on the validation seasons are in `results/m3_goals_models.md`, and those of the three finalists on the selection holdout are in `results/m3_selection_holdout.md`. Every run on real data is a separate, explicitly approved step.
 
 ## Season roles (D-032)
 
@@ -116,7 +116,7 @@ The upper limit is not applied in step 2, because the values above 1 there are e
 
 The commands were tested on invented data only and accepted after an independent review (2026-12-28; archive `m3-holdout-infrastructure-review-v2.zip`, SHA-256 `e56a0bd2e2b15f6ac67859aea8a884972a0d43c76dc62752420b97cd0c8a6fbe`).
 
-**Status (2026-12-29): all three finalists scored jointly; Davidson Elo v1 selected; official recheck outstanding. M3 is not closed.**
+**Status (2026-12-29): all three finalists scored jointly; Davidson Elo v1 selected; official recheck passed. M3 is complete and formally closed (D-072).** Report: [`results/m3_selection_holdout.md`](../results/m3_selection_holdout.md). Evidence: [`docs/verification/2026-12-29_m3_holdout_evidence.md`](verification/2026-12-29_m3_holdout_evidence.md).
 
 - **D-071 is complete and independently accepted.** The published code reproduced the 3,800 validation forecasts of each of the three finalists exactly, with zero probability differences.
 - **The formal freeze record is published and accepted:** `experiments/holdout/freeze.json`, SHA-256 `5004356c1c9d051cdc3150511b0550f06245718f8833e324412cb43189aa7699`. The frozen source commit is `e491b1aaf9708d6e4b6d4d1b20414a031f17a4bf`.
@@ -131,9 +131,11 @@ The commands were tested on invented data only and accepted after an independent
   | Poisson | 0.9761448929410175 | 0.951393 | 1.000897 |
   | Dixon-Coles (two-stage) | 0.9764036635623418 | 0.951370 | 1.001437 |
 
+  These holdout scores of fixed configurations are not directly comparable with the season-ahead scores on the validation seasons.
 - **The order differed between the seasons.** Elo had the highest log loss of the three in 2021-22 and the lowest in 2022-23. Two seasons are few, and no interval or test was calculated. The selection follows the rule fixed in advance. It does not show that Elo is truly the best model, or how it will do on the final test.
-- **Checks:** an independent check of the recorded aggregates passed (format, hashes, rule, seasonal means and differences). It did not score any match again. The official recheck, `pla holdout recheck`, which forecasts and scores again, is outstanding and needs a separate approval.
-- **The final test remains locked.**
+- **Checks:** a separate check of the recorded aggregates passed (format, hashes, rule, seasonal means and differences). It did not score any match again.
+- **Official recheck passed.** `pla holdout recheck` ran once, on 2026-12-29, at commit `0120cb6`. It forecast and scored everything again and reported every forecast and every score as reproduced exactly. It ran on the original computer and stored nothing except journal entries.
+- **The final test remains locked.** No procedure to open it exists, and M3 does not authorise one.
 
 | Step | Command | Refused unless |
 | --- | --- | --- |

@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 470" width="1000" height="470" role="img" aria-labelledby="t d" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title id="t">Secondary metrics on the holdout</title>
+<desc id="d">Three panels, each with its own axis. RPS (lower is better): Elo Both seasons 0.199881, Poisson Both seasons 0.202646, Dixon-Coles Both seasons 0.202670, Elo 2021-22 0.196824, Poisson 2021-22 0.194099, Dixon-Coles 2021-22 0.194111, Elo 2022-23 0.202939, Poisson 2022-23 0.211192, Dixon-Coles 2022-23 0.211230; Brier score (lower is better): Elo Both seasons 0.575881, Poisson Both seasons 0.580121, Dixon-Coles Both seasons 0.580269, Elo 2021-22 0.569671, Poisson 2021-22 0.562547, Dixon-Coles 2021-22 0.562620, Elo 2022-23 0.582091, Poisson 2022-23 0.597694, Dixon-Coles 2022-23 0.597918; Accuracy (higher is better): Elo Both seasons 0.552632, Poisson Both seasons 0.528947, Dixon-Coles Both seasons 0.528947, Elo 2021-22 0.555263, Poisson 2021-22 0.544737, Dixon-Coles 2021-22 0.544737, Elo 2022-23 0.550000, Poisson 2022-23 0.513158, Dixon-Coles 2022-23 0.513158.</desc>
+<rect width="1000" height="470" fill="#ffffff"/>
+<text x="24.0" y="30.0" font-size="17" fill="#191919" text-anchor="start" font-weight="600">Secondary metrics on the holdout (diagnostic, no part in the selection)</text>
+<text x="24.0" y="51.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">Each panel has its own axis, and none starts at zero: do not compare distances between panels.</text>
+<text x="224.0" y="90.0" font-size="13" fill="#191919" text-anchor="start" font-weight="600">RPS</text>
+<text x="258.0" y="90.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">lower is better</text>
+<line x1="224.0" y1="108.0" x2="224.0" y2="394.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="224.0" y="412.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">0.19</text>
+<line x1="308.8" y1="108.0" x2="308.8" y2="394.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="308.8" y="412.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">0.20</text>
+<line x1="393.6" y1="108.0" x2="393.6" y2="394.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="393.6" y="412.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">0.21</text>
+<text x="24.0" y="132.0" font-size="13" fill="#191919" text-anchor="start" font-weight="600">Both seasons</text>
+<text x="24.0" y="149.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">760 matches</text>
+<text x="210.0" y="132.0" font-size="12" fill="#191919" text-anchor="end" font-weight="400">Elo</text>
+<circle cx="307.8" cy="128.0" r="6.5" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Elo, Both seasons: 0.199881</title></circle>
+<text x="320.8" y="132.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">0.1999</text>
+<text x="210.0" y="158.0" font-size="12" fill="#191919" text-anchor="end" font-weight="400">Poisson</text>
+<rect x="325.4" y="148.2" width="11.6" height="11.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Poisson, Both seasons: 0.202646</title></rect>
+<text x="344.2" y="158.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">0.2026</text>
+<text x="210.0" y="184.0" font-size="12" fill="#191919" text-anchor="end" font-weight="400">Dixon-Coles</text>
+<path d="M331.4 172.0L339.4 180.0L331.4 188.0L323.4 180.0Z" fill="#00b894" stroke="#ffffff" stroke-width="1.5"><title>Dixon-Coles, Both seasons: 0.202670</title></path>
+<text x="344.4" y="184.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">0.2027</text>
+<text x="24.0" y="232.0" font-size="13" fill="#191919" text-anchor="start" font-weight="600">2021-22</text>
+<text x="24.0" y="249.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">380 matches</text>
+<line x1="24.0" y1="201.0" x2="436.0" y2="201.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="210.0" y="232.0" font-size="12" fill="#191919" text-anchor="end" font-weight="400">Elo</text>
+<circle cx="281.9" cy="228.0" r="6.5" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Elo, 2021-22: 0.196824</title></circle>
+<text x="294.9" y="232.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">0.1968</text>
+<text x="210.0" y="258.0" font-size="12" fill="#191919" text-anchor="end" font-weight="400">Poisson</text>
+<rect x="253.0" y="248.2" width="11.6" height="11.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Poisson, 2021-22: 0.194099</title></rect>
+<text x="271.8" y="258.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">0.1941</text>
+<text x="210.0" y="284.0" font-size="12" fill="#191919" text-anchor="end" font-weight="400">Dixon-Coles</text>
+<path d="M258.9 272.0L266.9 280.0L258.9 288.0L250.9 280.0Z" fill="#00b894" stroke="#ffffff" stroke-width="1.5"><title>Dixon-Coles, 2021-22: 0.194111</title></path>
+<text x="271.9" y="284.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">0.1941</text>
+<text x="24.0" y="332.0" font-size="13" fill="#191919" text-anchor="start" font-weight="600">2022-23</text>
+<text x="24.0" y="349.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">380 matches</text>
+<line x1="24.0" y1="301.0" x2="436.0" y2="301.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="210.0" y="332.0" font-size="12" fill="#191919" text-anchor="end" font-weight="400">Elo</text>
+<circle cx="333.7" cy="328.0" r="6.5" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Elo, 2022-23: 0.202939</title></circle>
+<text x="346.7" y="332.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">0.2029</text>
+<text x="210.0" y="358.0" font-size="12" fill="#191919" text-anchor="end" font-weight="400">Poisson</text>
+<rect x="397.9" y="348.2" width="11.6" height="11.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Poisson, 2022-23: 0.211192</title></rect>
+<text x="416.7" y="358.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">0.2112</text>
+<text x="210.0" y="384.0" font-size="12" fill="#191919" text-anchor="end" font-weight="400">Dixon-Coles</text>
+<path d="M404.0 372.0L412.0 380.0L404.0 388.0L396.0 380.0Z" fill="#00b894" stroke="#ffffff" stroke-width="1.5"><title>Dixon-Coles, 2022-23: 0.211230</title></path>
+<text x="417.0" y="384.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">0.2112</text>
+<text x="490.0" y="90.0" font-size="13" fill="#191919" text-anchor="start" font-weight="600">Brier score</text>
+<text x="572.0" y="90.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">lower is better</text>
+<line x1="490.0" y1="108.0" x2="490.0" y2="394.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="490.0" y="412.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">0.55</text>
+<line x1="560.7" y1="108.0" x2="560.7" y2="394.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="560.7" y="412.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">0.57</text>
+<line x1="631.3" y1="108.0" x2="631.3" y2="394.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="631.3" y="412.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">0.59</text>
+<line x1="702.0" y1="108.0" x2="702.0" y2="394.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="702.0" y="412.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">0.61</text>
+<circle cx="581.4" cy="128.0" r="6.5" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Elo, Both seasons: 0.575881</title></circle>
+<text x="594.4" y="132.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">0.5759</text>
+<rect x="590.6" y="148.2" width="11.6" height="11.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Poisson, Both seasons: 0.580121</title></rect>
+<text x="609.4" y="158.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">0.5801</text>
+<path d="M596.9 172.0L604.9 180.0L596.9 188.0L588.9 180.0Z" fill="#00b894" stroke="#ffffff" stroke-width="1.5"><title>Dixon-Coles, Both seasons: 0.580269</title></path>
+<text x="609.9" y="184.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">0.5803</text>
+<line x1="490.0" y1="201.0" x2="702.0" y2="201.0" stroke="#c2c2c2" stroke-width="1"/>
+<circle cx="559.5" cy="228.0" r="6.5" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Elo, 2021-22: 0.569671</title></circle>
+<text x="572.5" y="232.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">0.5697</text>
+<rect x="528.5" y="248.2" width="11.6" height="11.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Poisson, 2021-22: 0.562547</title></rect>
+<text x="547.3" y="258.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">0.5625</text>
+<path d="M534.6 272.0L542.6 280.0L534.6 288.0L526.6 280.0Z" fill="#00b894" stroke="#ffffff" stroke-width="1.5"><title>Dixon-Coles, 2021-22: 0.562620</title></path>
+<text x="547.6" y="284.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">0.5626</text>
+<line x1="490.0" y1="301.0" x2="702.0" y2="301.0" stroke="#c2c2c2" stroke-width="1"/>
+<circle cx="603.4" cy="328.0" r="6.5" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Elo, 2022-23: 0.582091</title></circle>
+<text x="616.4" y="332.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">0.5821</text>
+<rect x="652.7" y="348.2" width="11.6" height="11.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Poisson, 2022-23: 0.597694</title></rect>
+<text x="671.5" y="358.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">0.5977</text>
+<path d="M659.3 372.0L667.3 380.0L659.3 388.0L651.3 380.0Z" fill="#00b894" stroke="#ffffff" stroke-width="1.5"><title>Dixon-Coles, 2022-23: 0.597918</title></path>
+<text x="672.3" y="384.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">0.5979</text>
+<text x="756.0" y="90.0" font-size="13" fill="#191919" text-anchor="start" font-weight="600">Accuracy</text>
+<text x="822.0" y="90.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">higher is better</text>
+<line x1="756.0" y1="108.0" x2="756.0" y2="394.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="756.0" y="412.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">50%</text>
+<line x1="816.6" y1="108.0" x2="816.6" y2="394.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="816.6" y="412.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">52%</text>
+<line x1="877.1" y1="108.0" x2="877.1" y2="394.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="877.1" y="412.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">54%</text>
+<line x1="937.7" y1="108.0" x2="937.7" y2="394.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="937.7" y="412.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">56%</text>
+<circle cx="915.4" cy="128.0" r="6.5" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Elo, Both seasons: 0.552632</title></circle>
+<text x="928.4" y="132.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">55.3%</text>
+<rect x="837.9" y="148.2" width="11.6" height="11.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Poisson, Both seasons: 0.528947</title></rect>
+<text x="856.7" y="158.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">52.9%</text>
+<path d="M843.7 172.0L851.7 180.0L843.7 188.0L835.7 180.0Z" fill="#00b894" stroke="#ffffff" stroke-width="1.5"><title>Dixon-Coles, Both seasons: 0.528947</title></path>
+<text x="856.7" y="184.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">52.9%</text>
+<line x1="756.0" y1="201.0" x2="968.0" y2="201.0" stroke="#c2c2c2" stroke-width="1"/>
+<circle cx="923.4" cy="228.0" r="6.5" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Elo, 2021-22: 0.555263</title></circle>
+<text x="936.4" y="232.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">55.5%</text>
+<rect x="885.7" y="248.2" width="11.6" height="11.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Poisson, 2021-22: 0.544737</title></rect>
+<text x="904.5" y="258.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">54.5%</text>
+<path d="M891.5 272.0L899.5 280.0L891.5 288.0L883.5 280.0Z" fill="#00b894" stroke="#ffffff" stroke-width="1.5"><title>Dixon-Coles, 2021-22: 0.544737</title></path>
+<text x="904.5" y="284.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">54.5%</text>
+<line x1="756.0" y1="301.0" x2="968.0" y2="301.0" stroke="#c2c2c2" stroke-width="1"/>
+<circle cx="907.4" cy="328.0" r="6.5" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Elo, 2022-23: 0.550000</title></circle>
+<text x="920.4" y="332.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">55.0%</text>
+<rect x="790.0" y="348.2" width="11.6" height="11.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Poisson, 2022-23: 0.513158</title></rect>
+<text x="808.8" y="358.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">51.3%</text>
+<path d="M795.8 372.0L803.8 380.0L795.8 388.0L787.8 380.0Z" fill="#00b894" stroke="#ffffff" stroke-width="1.5"><title>Dixon-Coles, 2022-23: 0.513158</title></path>
+<text x="808.8" y="384.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">51.3%</text>
+<text x="330.0" y="434.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">mean per match</text>
+<text x="596.0" y="434.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">mean per match</text>
+<text x="862.0" y="434.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">share of matches</text>
+</svg>

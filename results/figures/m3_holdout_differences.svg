@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 420" width="860" height="420" role="img" aria-labelledby="t d" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title id="t">Paired log-loss differences on the holdout</title>
+<desc id="d">Each row is the first model minus the second. Elo minus Poisson: Both seasons -0.006421, 2021-22 +0.009204, 2022-23 -0.022045; Elo minus Dixon-Coles: Both seasons -0.006680, 2021-22 +0.009227, 2022-23 -0.022586; Poisson minus Dixon-Coles: Both seasons -0.000259, 2021-22 +0.000023, 2022-23 -0.000540.</desc>
+<rect width="860" height="420" fill="#ffffff"/>
+<text x="24.0" y="30.0" font-size="17" fill="#191919" text-anchor="start" font-weight="600">Paired log-loss differences: both comparisons with Elo change sign</text>
+<text x="24.0" y="51.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">First model minus second, mean per match. Left of zero favours the first model, right favours the second.</text>
+<text x="24.0" y="68.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">Description only: no interval or test was calculated.</text>
+<line x1="310.0" y1="114.0" x2="310.0" y2="356.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="310.0" y="374.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">−0.024</text>
+<line x1="391.7" y1="114.0" x2="391.7" y2="356.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="391.7" y="374.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">−0.018</text>
+<line x1="473.3" y1="114.0" x2="473.3" y2="356.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="473.3" y="374.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">−0.012</text>
+<line x1="555.0" y1="114.0" x2="555.0" y2="356.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="555.0" y="374.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">−0.006</text>
+<line x1="636.7" y1="114.0" x2="636.7" y2="356.0" stroke="#a9a9a9" stroke-width="2"/>
+<text x="636.7" y="374.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">0.000</text>
+<line x1="718.3" y1="114.0" x2="718.3" y2="356.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="718.3" y="374.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">0.006</text>
+<line x1="800.0" y1="114.0" x2="800.0" y2="356.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="800.0" y="374.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">0.012</text>
+<text x="24.0" y="98.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">Colour and shape: the model with the lower log loss</text>
+<circle cx="330.0" cy="94.0" r="6.5" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Elo</title></circle>
+<text x="343.0" y="98.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">Elo</text>
+<rect x="414.2" y="88.2" width="11.6" height="11.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Poisson</title></rect>
+<text x="433.0" y="98.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">Poisson</text>
+<path d="M510.0 86.0L518.0 94.0L510.0 102.0L502.0 94.0Z" fill="#00b894" stroke="#ffffff" stroke-width="1.5"><title>Dixon-Coles</title></path>
+<text x="523.0" y="98.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">Dixon-Coles</text>
+<text x="24.0" y="136.0" font-size="13" fill="#191919" text-anchor="start" font-weight="600">Elo − Poisson</text>
+<text x="250.0" y="136.0" font-size="12" fill="#191919" text-anchor="end" font-weight="400">Both seasons</text>
+<line x1="636.7" y1="132.0" x2="549.3" y2="132.0" stroke="#257de0" stroke-width="3"/>
+<circle cx="549.3" cy="132.0" r="6.5" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Elo minus Poisson, Both seasons: -0.006421</title></circle>
+<text x="536.3" y="136.0" font-size="12" fill="#191919" text-anchor="end" font-weight="400">−0.00642</text>
+<text x="250.0" y="159.0" font-size="12" fill="#191919" text-anchor="end" font-weight="400">2021-22</text>
+<line x1="636.7" y1="155.0" x2="761.9" y2="155.0" stroke="#f47230" stroke-width="3"/>
+<rect x="756.1" y="149.2" width="11.6" height="11.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Elo minus Poisson, 2021-22: +0.009204</title></rect>
+<text x="774.9" y="159.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">+0.00920</text>
+<text x="250.0" y="182.0" font-size="12" fill="#191919" text-anchor="end" font-weight="400">2022-23</text>
+<line x1="636.7" y1="178.0" x2="336.6" y2="178.0" stroke="#257de0" stroke-width="3"/>
+<circle cx="336.6" cy="178.0" r="6.5" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Elo minus Poisson, 2022-23: -0.022045</title></circle>
+<text x="323.6" y="182.0" font-size="12" fill="#191919" text-anchor="end" font-weight="400">−0.02205</text>
+<line x1="24.0" y1="195.0" x2="800.0" y2="195.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="24.0" y="216.0" font-size="13" fill="#191919" text-anchor="start" font-weight="600">Elo − Dixon-Coles</text>
+<text x="250.0" y="216.0" font-size="12" fill="#191919" text-anchor="end" font-weight="400">Both seasons</text>
+<line x1="636.7" y1="212.0" x2="545.8" y2="212.0" stroke="#257de0" stroke-width="3"/>
+<circle cx="545.8" cy="212.0" r="6.5" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Elo minus Dixon-Coles, Both seasons: -0.006680</title></circle>
+<text x="532.8" y="216.0" font-size="12" fill="#191919" text-anchor="end" font-weight="400">−0.00668</text>
+<text x="250.0" y="239.0" font-size="12" fill="#191919" text-anchor="end" font-weight="400">2021-22</text>
+<line x1="636.7" y1="235.0" x2="762.2" y2="235.0" stroke="#00b894" stroke-width="3"/>
+<path d="M762.2 227.0L770.2 235.0L762.2 243.0L754.2 235.0Z" fill="#00b894" stroke="#ffffff" stroke-width="1.5"><title>Elo minus Dixon-Coles, 2021-22: +0.009227</title></path>
+<text x="775.2" y="239.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">+0.00923</text>
+<text x="250.0" y="262.0" font-size="12" fill="#191919" text-anchor="end" font-weight="400">2022-23</text>
+<line x1="636.7" y1="258.0" x2="329.3" y2="258.0" stroke="#257de0" stroke-width="3"/>
+<circle cx="329.3" cy="258.0" r="6.5" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Elo minus Dixon-Coles, 2022-23: -0.022586</title></circle>
+<text x="316.3" y="262.0" font-size="12" fill="#191919" text-anchor="end" font-weight="400">−0.02259</text>
+<line x1="24.0" y1="275.0" x2="800.0" y2="275.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="24.0" y="296.0" font-size="13" fill="#191919" text-anchor="start" font-weight="600">Poisson − Dixon-Coles</text>
+<text x="250.0" y="296.0" font-size="12" fill="#191919" text-anchor="end" font-weight="400">Both seasons</text>
+<line x1="636.7" y1="292.0" x2="633.1" y2="292.0" stroke="#f47230" stroke-width="3"/>
+<rect x="627.3" y="286.2" width="11.6" height="11.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Poisson minus Dixon-Coles, Both seasons: -0.000259</title></rect>
+<text x="620.1" y="296.0" font-size="12" fill="#191919" text-anchor="end" font-weight="400">−0.00026</text>
+<text x="250.0" y="319.0" font-size="12" fill="#191919" text-anchor="end" font-weight="400">2021-22</text>
+<line x1="636.7" y1="315.0" x2="637.0" y2="315.0" stroke="#00b894" stroke-width="3"/>
+<path d="M637.0 307.0L645.0 315.0L637.0 323.0L629.0 315.0Z" fill="#00b894" stroke="#ffffff" stroke-width="1.5"><title>Poisson minus Dixon-Coles, 2021-22: +0.000023</title></path>
+<text x="650.0" y="319.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">+0.00002</text>
+<text x="250.0" y="342.0" font-size="12" fill="#191919" text-anchor="end" font-weight="400">2022-23</text>
+<line x1="636.7" y1="338.0" x2="629.3" y2="338.0" stroke="#f47230" stroke-width="3"/>
+<rect x="623.5" y="332.2" width="11.6" height="11.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Poisson minus Dixon-Coles, 2022-23: -0.000540</title></rect>
+<text x="616.3" y="342.0" font-size="12" fill="#191919" text-anchor="end" font-weight="400">−0.00054</text>
+<text x="555.0" y="396.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">log-loss difference per match</text>
+</svg>
