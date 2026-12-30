@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 410" role="img" aria-label="Market listings were older at the cutoff in 2020–21" font-family="Segoe UI, Arial, sans-serif"><rect width="760" height="410" fill="#ffffff"/>
+<text x="24.0" y="32.0" font-size="17" fill="#191919" text-anchor="start" font-weight="600">Market listings were older at the cutoff in 2020–21</text>
+<text x="24.0" y="54.0" font-size="13" fill="#666666" text-anchor="start" font-weight="400">Share of 1X2 listings read within a given time of the same cutoff; exchanges included</text>
+<line x1="70.0" y1="350.0" x2="720.0" y2="350.0" stroke="#e7e7e7" stroke-width="1" />
+<text x="60.0" y="354.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">0%</text>
+<line x1="70.0" y1="285.0" x2="720.0" y2="285.0" stroke="#e7e7e7" stroke-width="1" />
+<text x="60.0" y="289.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">25%</text>
+<line x1="70.0" y1="220.0" x2="720.0" y2="220.0" stroke="#e7e7e7" stroke-width="1" />
+<text x="60.0" y="224.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">50%</text>
+<line x1="70.0" y1="155.0" x2="720.0" y2="155.0" stroke="#e7e7e7" stroke-width="1" />
+<text x="60.0" y="159.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">75%</text>
+<line x1="70.0" y1="90.0" x2="720.0" y2="90.0" stroke="#e7e7e7" stroke-width="1" />
+<text x="60.0" y="94.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">100%</text>
+<text x="70.0" y="370.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">5</text>
+<text x="232.5" y="370.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">10</text>
+<text x="395.0" y="370.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">15</text>
+<text x="557.5" y="370.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">20</text>
+<text x="720.0" y="370.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">25</text>
+<text x="395.0" y="392.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">Minutes between the last read and the requested time</text>
+<line x1="395.0" y1="90.0" x2="395.0" y2="350.0" stroke="#666666" stroke-width="1" stroke-dasharray="4 4"/>
+<text x="403.0" y="338.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">15-minute limit</text>
+<polyline points="70.0,277.4 102.5,178.8 135.0,105.0 167.5,98.1 200.0,94.2 232.5,91.4 265.0,90.5 297.5,90.3 330.0,90.3 362.5,90.3 395.0,90.3 427.5,90.0 460.0,90.0 492.5,90.0 557.5,90.0 687.5,90.0 720.0,90.0" fill="none" stroke="#8a8a8a" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="70.0,261.5 102.5,126.5 135.0,103.3 167.5,94.6 200.0,92.5 232.5,91.5 265.0,91.3 297.5,90.5 330.0,90.5 362.5,90.3 395.0,90.3 427.5,90.3 460.0,90.0 492.5,90.0 557.5,90.0 687.5,90.0 720.0,90.0" fill="none" stroke="#8a8a8a" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="70.0,226.4 102.5,104.4 135.0,93.3 167.5,92.0 200.0,90.9 232.5,90.4 265.0,90.4 297.5,90.4 330.0,90.4 362.5,90.2 395.0,90.0 427.5,90.0 460.0,90.0 492.5,90.0 557.5,90.0 687.5,90.0 720.0,90.0" fill="none" stroke="#8a8a8a" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="70.0,350.0 102.5,350.0 135.0,350.0 167.5,350.0 200.0,350.0 232.5,336.1 265.0,296.3 297.5,250.2 330.0,222.4 362.5,184.5 395.0,145.6 427.5,105.3 460.0,94.8 492.5,94.3 557.5,92.9 687.5,90.0 720.0,90.0" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<text x="147.0" y="142.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400">2023-24, 2024-25, 2025-26</text>
+<text x="326.8" y="240.8" font-size="13" fill="#191919" text-anchor="start" font-weight="600">2020-21</text>
+</svg>
